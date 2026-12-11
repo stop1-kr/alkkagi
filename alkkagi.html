@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>알까기 온라인</title>
 <style>
-  :root { --bg:#1f2a24; --panel:#ffffff; --ink:#1d1d1f; --accent:#c0392b; }
+  :root { --bg:#1f2a24; --panel:#ffffff; --ink:#1d1d1f; --accent:#c0392b; --hl:#f2b51d; }
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body {
     height:100%; background:var(--bg); color:#f4f1ea; overflow:hidden;
@@ -27,6 +27,22 @@
   .dot.black { background:#111; } .dot.white { background:#f5f5f5; }
   @media (min-width:700px) { #turnText { flex:1 1 auto; order:0; } #hudSpacer { display:none; } }
 
+  /* 아이템 줄 */
+  #itemBar {
+    display:flex; align-items:center; gap:6px 8px; flex-wrap:wrap; padding:6px 12px;
+    background:#1a2520; border-bottom:1px solid #33443a; font-size:13px;
+  }
+  #itemBar .lbl { opacity:.75; white-space:nowrap; }
+  #myItems { display:flex; gap:6px; }
+  .itm {
+    width:42px; height:42px; padding:0; font-size:22px; border-radius:10px; background:#2f3d35; color:#fff;
+    border:2px solid #4a5b50; line-height:1;
+  }
+  .itm.empty { opacity:.35; border-style:dashed; cursor:default; }
+  .itm.sel { border-color:var(--hl); background:#5a4a12; box-shadow:0 0 0 3px rgba(242,181,29,.35); }
+  #itemDesc { flex:1 1 160px; min-width:0; color:#e9e2c8; line-height:1.35; }
+  #oppItems { opacity:.75; white-space:nowrap; }
+
   /* 게임판 영역 */
   #stage { flex:1; display:flex; align-items:center; justify-content:center; padding:8px; min-height:0; }
   canvas { display:block; touch-action:none; }
@@ -35,7 +51,7 @@
   .screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:16px; z-index:10; background:var(--bg); }
   .screen.dim { background:rgba(0,0,0,.55); z-index:20; }
   .hidden { display:none !important; }
-  .card { background:var(--panel); color:var(--ink); border-radius:12px; padding:24px 20px; width:100%; max-width:360px; text-align:center; }
+  .card { background:var(--panel); color:var(--ink); border-radius:12px; padding:24px 20px; width:100%; max-width:360px; text-align:center; max-height:94vh; overflow:auto; }
   .card h1 { font-size:32px; margin-bottom:4px; }
   .card h2 { font-size:22px; margin-bottom:10px; }
   .card p { line-height:1.55; }
@@ -60,6 +76,14 @@
   button:disabled { opacity:.45; cursor:default; }
   .bigcode { font-size:52px; font-weight:800; letter-spacing:10px; margin:8px 0 12px; color:var(--accent); }
   #modalSub { margin-top:8px; color:#555; font-size:14px; }
+
+  /* 안내 화면 */
+  #help .card { max-width:440px; text-align:left; }
+  #help h3 { font-size:16px; margin:14px 0 6px; }
+  .hl-list { list-style:none; display:grid; gap:6px; }
+  .hl-list li { display:flex; gap:10px; align-items:flex-start; background:#f4f1ea; border-radius:8px; padding:8px 10px; font-size:14px; line-height:1.45; }
+  .hl-list .ic { font-size:22px; width:28px; text-align:center; flex:none; }
+
   /* 학습 앱 연결 (잠금 화면, 돌아가기 링크) */
   #lock { z-index:50; }
   a.btn { display:block; font-size:16px; font-weight:600; border-radius:8px; padding:12px 16px; text-decoration:none; background:var(--accent); color:#fff; }
@@ -67,7 +91,7 @@
 </style>
 </head>
 <body>
-<!-- 잠금 화면: 학습 앱의 '도전'에서 목표 점수를 넘겨야 열립니다 -->
+<!-- 잠금 화면: 학습 앱의 '도전'에서 목표 점수를 달성해야 열립니다 -->
 <div id="lock" class="screen">
   <div class="card">
     <h2>🔒 아직 잠겨 있어요</h2>
@@ -82,14 +106,24 @@
     if (open) document.getElementById('lock').remove();
   })();
 </script>
+
 <div id="app">
   <div id="hud" class="hidden">
     <span class="hud-info" id="hudRoom"></span>
     <span class="hud-info" id="hudMe"></span>
+    <span class="hud-info" id="hudMap"></span>
     <span id="turnText"></span>
     <span id="hudSpacer"></span>
     <span class="hud-info" id="hudCount"></span>
     <button id="btnLeave" class="small">나가기</button>
+  </div>
+  <div id="itemBar" class="hidden">
+    <span class="lbl">내 아이템</span>
+    <div id="myItems"></div>
+    <span id="itemDesc"></span>
+    <span id="oppItems"></span>
+    <button id="btnSound" class="small" aria-label="효과음">🔊</button>
+    <button id="btnHelp2" class="small" aria-label="도움말">?</button>
   </div>
   <div id="stage"><canvas id="board"></canvas></div>
 </div>
@@ -98,7 +132,7 @@
 <div id="menu" class="screen">
   <div class="card">
     <h1>알까기</h1>
-    <p class="sub">온라인 2인 대전</p>
+    <p class="sub">온라인 2인 대전 · 아이템전</p>
     <button id="btnCreate" class="primary wide">방 만들기</button>
     <div class="divider">또는 받은 코드로 참가</div>
     <div class="row">
@@ -107,6 +141,7 @@
     </div>
     <p id="menuMsg" class="msg"></p>
     <p class="hint">방을 만든 사람이 흑, 참가한 사람이 백입니다.<br>내 돌을 뒤로 당겼다 놓으면 반대쪽으로 날아갑니다.</p>
+    <div class="col"><button id="btnHelp">아이템 · 장애물 설명 보기</button></div>
     <a class="back" href="index.html">← 바둑돌 학습으로 돌아가기</a>
   </div>
 </div>
@@ -121,6 +156,28 @@
       <button id="btnCopy" class="primary">코드 복사</button>
       <button id="btnCancelWait">나가기</button>
     </div>
+  </div>
+</div>
+
+<!-- 아이템·장애물 설명 -->
+<div id="help" class="screen dim hidden">
+  <div class="card">
+    <h2>아이템 · 장애물</h2>
+    <p style="font-size:14px;color:#555">판 위의 아이템 방울에 <b>아무 돌이나</b> 닿으면 그 돌 주인이 아이템을 가져요. (최대 3개)<br>내 차례에 아이템을 누르고 돌을 쏘면 그 돌에 효과가 생겨요.</p>
+    <h3>아이템</h3>
+    <ul class="hl-list" id="helpItems"></ul>
+    <h3>장애물 (판마다 바뀌어요)</h3>
+    <ul class="hl-list">
+      <li><span class="ic">🪨</span><span><b>바위</b> — 부딪히면 튕겨 나와요.</span></li>
+      <li><span class="ic">⭐</span><span><b>범퍼</b> — 부딪히면 더 세게 튕겨 나가요.</span></li>
+      <li><span class="ic">🧊</span><span><b>얼음</b> — 미끄러워서 돌이 멀리 가요.</span></li>
+      <li><span class="ic">🏖️</span><span><b>모래</b> — 돌이 금방 멈춰요.</span></li>
+    </ul>
+    <h3>보너스</h3>
+    <ul class="hl-list">
+      <li><span class="ic">🔥</span><span>한 번에 상대 돌을 2개 이상 떨어뜨리면 <b>콤보</b>!</span></li>
+    </ul>
+    <div class="col"><button id="btnHelpClose" class="primary">닫기</button></div>
   </div>
 </div>
 
@@ -185,6 +242,46 @@ const MAX_SIM_STEPS = 240 * 20;// 안전장치: 20초 넘게 움직이면 강제
 const ROOM_TTL = 60 * 60 * 1000; // 마지막 활동 후 1시간 지난 방은 정리
 const PAD = 40;                // 판 바깥 여백 (떨어지는 돌이 보이도록)
 
+// 게임 요소
+const IR = 24;                 // 아이템 방울 반지름
+const MAX_ITEMS_ON_BOARD = 2;  // 판 위에 동시에 있을 수 있는 아이템 수
+const MAX_INV = 3;             // 한 사람이 가질 수 있는 아이템 수
+const ICE_MUL = 0.3;           // 얼음 위 마찰 배율
+const SAND_MUL = 3.2;          // 모래 위 마찰 배율
+const ROCK_E = 0.75;           // 바위 탄성
+const BUMP_BOOST = 380;        // 범퍼가 더해 주는 속도
+const POWER_MUL = 1.6;         // 파워샷 최대 속도 배율
+const HEAVY_MASS = 3;          // 무거운 돌 무게 배율
+const BOMB_R = 200;            // 폭탄 범위
+const BOMB_P = 1200;           // 폭탄 세기
+const SPEED_CAP = MAX_SPEED * 1.8;
+
+const ITEMS = {
+  bomb:   { icon: '💥', name: '폭탄돌',   desc: '쏜 돌이 처음 다른 돌과 부딪히는 순간 펑! 주변 돌을 모두 날려 버려요.' },
+  heavy:  { icon: '🏋️', name: '무거운 돌', desc: '쏜 돌이 3배 무거워져요. 상대 돌을 세게 밀고, 자기는 잘 밀리지 않아요.' },
+  power:  { icon: '⚡', name: '파워샷',   desc: '이번에 쏘는 힘이 1.6배까지 세져요.' },
+  shield: { icon: '🛡️', name: '방패',     desc: '쏜 돌에 방패가 생겨요. 판 밖으로 떨어질 때 한 번 막아 줘요.' },
+  again:  { icon: '🔁', name: '한 번 더', desc: '이번에 쏜 뒤 차례가 넘어가지 않고 한 번 더 쏠 수 있어요.' }
+};
+const ITEM_KEYS = Object.keys(ITEMS);
+
+// 판(맵): 판마다 무작위로 하나가 정해집니다. 돌이 처음 놓이는 줄(y=200, 800)은 비워 둡니다.
+const MAPS = [
+  { name: '바위 광장', obs: [
+    { t: 'rock', x: 500, y: 500, r: 55 }, { t: 'rock', x: 220, y: 440, r: 34 }, { t: 'rock', x: 780, y: 560, r: 34 }] },
+  { name: '범퍼 놀이터', obs: [
+    { t: 'bump', x: 500, y: 500, r: 34 }, { t: 'bump', x: 280, y: 380, r: 26 }, { t: 'bump', x: 720, y: 380, r: 26 },
+    { t: 'bump', x: 280, y: 620, r: 26 }, { t: 'bump', x: 720, y: 620, r: 26 }] },
+  { name: '얼음 호수', obs: [
+    { t: 'ice', x: 500, y: 500, r: 250 }, { t: 'rock', x: 500, y: 500, r: 38 }] },
+  { name: '모래 늪', obs: [
+    { t: 'sand', x: 120, y: 435, w: 760, h: 130 }, { t: 'bump', x: 500, y: 500, r: 30 }] },
+  { name: '섞어 섞어', obs: [
+    { t: 'ice', x: 60, y: 300, w: 300, h: 400 }, { t: 'sand', x: 640, y: 300, w: 300, h: 400 },
+    { t: 'rock', x: 500, y: 400, r: 32 }, { t: 'bump', x: 500, y: 600, r: 30 }] }
+];
+let MAP = MAPS[0];
+
 /* =========================================================
    2. 상태 변수
    ========================================================= */
@@ -193,13 +290,18 @@ const canvas = $('board');
 const ctx = canvas.getContext('2d');
 let scale = 1;
 
-let stones = [];      // {x, y, vx, vy, c:'b'|'w', alive}
+let stones = [];      // {x, y, vx, vy, c:'b'|'w', alive, sh(방패), m(무게), bomb}
+let items = [];       // 판 위의 아이템 {x, y, k}
+let inv = { black: [], white: [] };   // 가진 아이템
 let moving = false;
 let simSteps = 0;
 let acc = 0;
-let fx = [];          // 떨어지는 돌 효과 (화면 표시용)
+let fx = [];          // 화면 효과 (떨어짐, 글자, 폭발 등)
 let drag = null;      // 조준 중인 정보
 let flip = false;     // 백은 판을 뒤집어서 내 돌이 아래쪽에 보이게
+let selItem = -1;     // 고른 아이템 칸 번호
+let shotFalls = { b: 0, w: 0 };
+let comboShownSeq = 0;
 
 let myId = sessionStorage.getItem('alkkagi_pid');
 if (!myId) {
@@ -218,7 +320,7 @@ let myOnlineRef = null;
 let localRound = null;    // 몇 번째 판인지 (재대결하면 +1)
 let syncedSeq = 0;        // 위치를 맞춘 마지막 수 번호
 let appliedShotSeq = 0;   // 실행한 마지막 발사 번호
-let currentShot = null;   // 지금 처리 중인 발사 {seq, by}
+let currentShot = null;   // 지금 처리 중인 발사 {seq, by, again}
 let uploading = false;
 let leftDismissed = false;
 let resetDoneRound = null;
@@ -231,35 +333,112 @@ const serverNow = () => Date.now() + serverOffset;
 const other = (c) => (c === 'black' ? 'white' : 'black');
 const colorName = (c) => (c === 'black' ? '흑' : '백');
 const stoneCode = (c) => (c === 'black' ? 'b' : 'w');
+const ownerOf = (code) => (code === 'b' ? 'black' : 'white');
+
+/* =========================================================
+   효과음 (WebAudio로 직접 만든 짧은 소리)
+   ========================================================= */
+const Sfx = {
+  ctx: null,
+  on: (() => { try { return localStorage.getItem('alkkagi_sound') !== '0'; } catch (e) { return true; } })(),
+  lastHit: 0,
+  wake() {
+    try {
+      if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+    } catch (e) {}
+  },
+  tone(f1, f2, dur, type, vol) {
+    if (!this.on || !this.ctx || document.hidden) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(f1, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+    g.gain.setValueAtTime(vol || 0.15, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  },
+  noise(dur, vol) {
+    if (!this.on || !this.ctx || document.hidden) return;
+    const n = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = this.ctx.createBufferSource(), g = this.ctx.createGain();
+    s.buffer = buf; g.gain.value = vol || 0.3;
+    s.connect(g); g.connect(this.ctx.destination); s.start();
+  },
+  hit(v) {
+    const now = performance.now();
+    if (now - this.lastHit < 45) return;
+    this.lastHit = now;
+    this.tone(900, 500, 0.06, 'triangle', Math.min(0.25, 0.05 + v / 6000));
+  },
+  bump() { this.tone(300, 900, 0.12, 'square', 0.08); },
+  rock() { this.tone(180, 90, 0.08, 'triangle', 0.15); },
+  fall() { this.tone(600, 110, 0.35, 'sine', 0.15); },
+  item() { this.tone(880, 880, 0.08, 'sine', 0.12); setTimeout(() => this.tone(1320, 1320, 0.12, 'sine', 0.12), 80); },
+  boom() { this.noise(0.45, 0.35); this.tone(140, 40, 0.4, 'sine', 0.3); },
+  shield() { this.tone(1200, 400, 0.2, 'sawtooth', 0.06); },
+  combo() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => this.tone(f, f, 0.12, 'triangle', 0.12), i * 90)); }
+};
+document.addEventListener('pointerdown', () => Sfx.wake(), { capture: true });
 
 /* =========================================================
    3. 돌 배치와 상태 읽기/맞추기
    ========================================================= */
 function initialState() {
   const arr = [];
-  for (let k = 0; k < 8; k++) arr.push({ x: (3 + 2 * k) * CELL, y: 16 * CELL, c: 'b', a: 1 });
-  for (let k = 0; k < 8; k++) arr.push({ x: (3 + 2 * k) * CELL, y: 4 * CELL, c: 'w', a: 1 });
+  for (let k = 0; k < 8; k++) arr.push({ x: (3 + 2 * k) * CELL, y: 16 * CELL, c: 'b', a: 1, sh: 0 });
+  for (let k = 0; k < 8; k++) arr.push({ x: (3 + 2 * k) * CELL, y: 4 * CELL, c: 'w', a: 1, sh: 0 });
   return arr;
 }
 
 function toArray(v) {
-  if (Array.isArray(v)) return v;
+  if (Array.isArray(v)) return v.filter((x) => x != null);
   if (v && typeof v === 'object') {
-    return Object.keys(v).sort((a, b) => a - b).map((k) => v[k]);
+    return Object.keys(v).sort((a, b) => a - b).map((k) => v[k]).filter((x) => x != null);
   }
   return [];
 }
 
-// 현재 돌 위치를 Firebase에 올릴 수 있는 형태로 만듭니다.
-function getState() {
-  return stones.map((s) => ({ x: s.x, y: s.y, c: s.c, a: s.alive ? 1 : 0 }));
+// 빈 자리에 아이템 하나를 무작위로 놓습니다. (쏜 사람 기기에서만 정해서 올림)
+function spawnItem(stArr, itArr, mapIdx) {
+  const map = MAPS[mapIdx] || MAP;
+  for (let t = 0; t < 40; t++) {
+    const x = 140 + Math.random() * 720, y = 300 + Math.random() * 400;
+    let ok = true;
+    for (const s of stArr) if (s.a && (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y) < (R + IR + 14) * (R + IR + 14)) ok = false;
+    for (const it of itArr) if ((it.x - x) * (it.x - x) + (it.y - y) * (it.y - y) < (IR * 4) * (IR * 4)) ok = false;
+    for (const o of map.obs) if ((o.t === 'rock' || o.t === 'bump') && (o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) < (o.r + IR + 14) * (o.r + IR + 14)) ok = false;
+    if (ok) { itArr.push({ x: Math.round(x), y: Math.round(y), k: ITEM_KEYS[Math.floor(Math.random() * ITEM_KEYS.length)] }); return; }
+  }
 }
 
-// 받은 위치로 돌을 맞춥니다.
-function setState(arr) {
-  stones = toArray(arr).map((s) => ({
-    x: Number(s.x), y: Number(s.y), vx: 0, vy: 0, c: s.c, alive: !!s.a
+function newRoundData(mapIdx) {
+  const st = initialState();
+  const its = [];
+  spawnItem(st, its, mapIdx);
+  spawnItem(st, its, mapIdx);
+  return { stones: st, items: its, map: mapIdx };
+}
+
+// 현재 판 상태를 Firebase에 올릴 수 있는 형태로 만듭니다.
+function getState() {
+  return stones.map((s) => ({ x: s.x, y: s.y, c: s.c, a: s.alive ? 1 : 0, sh: s.alive && s.sh ? 1 : 0 }));
+}
+
+// 받은 방 데이터로 판(돌, 아이템, 가진 아이템, 맵)을 맞춥니다.
+function setState(v) {
+  stones = toArray(v.stones).map((s) => ({
+    x: Number(s.x), y: Number(s.y), vx: 0, vy: 0, c: s.c, alive: !!s.a, sh: s.sh ? 1 : 0, m: 1, bomb: 0
   }));
+  items = toArray(v.items).map((it) => ({ x: Number(it.x), y: Number(it.y), k: it.k }));
+  const iv = v.inv || {};
+  inv = { black: toArray(iv.black), white: toArray(iv.white) };
+  MAP = MAPS[v.map] || MAPS[0];
   moving = false;
   acc = 0;
   simSteps = 0;
@@ -267,9 +446,19 @@ function setState(arr) {
 }
 
 // 발사: 두 기기 모두 이 함수 하나로만 돌을 움직입니다.
-function shoot(i, vx, vy) {
+function shoot(i, vx, vy, by, item) {
   const s = stones[i];
   if (!s || !s.alive) return;
+  shotFalls = { b: 0, w: 0 };
+  if (item) {
+    const list = inv[by];
+    const at = list.indexOf(item);
+    if (at >= 0) list.splice(at, 1);
+    if (item === 'heavy') s.m = HEAVY_MASS;
+    if (item === 'bomb') s.bomb = 1;
+    if (item === 'shield') s.sh = 1;
+    pop('text', s.x, s.y - 40, ITEMS[item].icon + ' ' + ITEMS[item].name, '#ffe27a', 1.2);
+  }
   s.vx = vx;
   s.vy = vy;
   moving = true;
@@ -278,21 +467,58 @@ function shoot(i, vx, vy) {
 }
 
 /* =========================================================
-   4. 물리 계산 (마찰, 탄성 충돌, 판 밖 제거)
+   4. 물리 계산 (마찰, 충돌, 장애물, 아이템, 판 밖 제거)
    - 더하기, 빼기, 곱하기, 나누기, 제곱근만 사용해서
      기기마다 계산 결과가 달라질 가능성을 줄였습니다.
    ========================================================= */
+function pop(type, x, y, txt, color, life) {
+  fx.push({ type, x, y, txt, color, t: 0, life: life || 1 });
+}
+
+function zoneMul(x, y) {
+  let m = 1;
+  for (const o of MAP.obs) {
+    if (o.t !== 'ice' && o.t !== 'sand') continue;
+    const inside = o.w
+      ? (x >= o.x && x <= o.x + o.w && y >= o.y && y <= o.y + o.h)
+      : ((x - o.x) * (x - o.x) + (y - o.y) * (y - o.y) <= o.r * o.r);
+    if (inside) m = o.t === 'ice' ? ICE_MUL : SAND_MUL;
+  }
+  return m;
+}
+
+function capSpeed(s) {
+  const sp = Math.sqrt(s.vx * s.vx + s.vy * s.vy);
+  if (sp > SPEED_CAP) { const k = SPEED_CAP / sp; s.vx *= k; s.vy *= k; }
+}
+
+function explode(b) {
+  b.bomb = 0;
+  for (const o of stones) {
+    if (!o.alive || o === b) continue;
+    const dx = o.x - b.x, dy = o.y - b.y;
+    const d = Math.sqrt(dx * dx + dy * dy);
+    if (d <= 0 || d >= BOMB_R) continue;
+    const k = BOMB_P * (1 - d / BOMB_R) / (o.m || 1);
+    o.vx += (dx / d) * k;
+    o.vy += (dy / d) * k;
+    capSpeed(o);
+  }
+  pop('boom', b.x, b.y, '', '#ff9a3c', 0.55);
+  Sfx.boom();
+}
+
 function physicsStep() {
   const n = stones.length;
 
-  // (1) 이동 + 마찰
+  // (1) 이동 + 마찰 (얼음/모래 구역은 마찰이 다름)
   for (let i = 0; i < n; i++) {
     const s = stones[i];
     if (!s.alive || (s.vx === 0 && s.vy === 0)) continue;
     s.x += s.vx * STEP;
     s.y += s.vy * STEP;
     const sp = Math.sqrt(s.vx * s.vx + s.vy * s.vy);
-    const dec = FRICTION * STEP;
+    const dec = FRICTION * zoneMul(s.x, s.y) * STEP;
     if (sp <= dec) {
       s.vx = 0;
       s.vy = 0;
@@ -303,7 +529,7 @@ function physicsStep() {
     }
   }
 
-  // (2) 충돌 (같은 무게의 돌끼리)
+  // (2) 돌끼리 충돌 (무거운 돌은 덜 밀림)
   const D = 2 * R;
   const D2 = D * D;
   for (let i = 0; i < n; i++) {
@@ -325,34 +551,102 @@ function physicsStep() {
       } else {
         d = 0;
       }
+      const ia = 1 / (a.m || 1), ib = 1 / (b.m || 1), isum = ia + ib;
       // 겹친 만큼 밀어내기
-      const ov = (D - d) / 2;
-      a.x -= nx * ov;
-      a.y -= ny * ov;
-      b.x += nx * ov;
-      b.y += ny * ov;
+      const ov = D - d;
+      a.x -= nx * ov * ia / isum;
+      a.y -= ny * ov * ia / isum;
+      b.x += nx * ov * ib / isum;
+      b.y += ny * ov * ib / isum;
       // 서로 다가오는 중이면 튕기기
       const vn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
       if (vn > 0) {
-        const jj = ((1 + RESTITUTION) / 2) * vn;
-        a.vx -= jj * nx;
-        a.vy -= jj * ny;
-        b.vx += jj * nx;
-        b.vy += jj * ny;
+        const jj = (1 + RESTITUTION) * vn / isum;
+        a.vx -= jj * ia * nx;
+        a.vy -= jj * ia * ny;
+        b.vx += jj * ib * nx;
+        b.vy += jj * ib * ny;
+        Sfx.hit(vn);
+        if (a.bomb) explode(a);
+        else if (b.bomb) explode(b);
       }
     }
   }
 
-  // (3) 판 밖 제거 + 멈춤 확인
+  // (3) 바위·범퍼와 충돌
+  for (const s of stones) {
+    if (!s.alive) continue;
+    for (const o of MAP.obs) {
+      if (o.t !== 'rock' && o.t !== 'bump') continue;
+      const dx = s.x - o.x, dy = s.y - o.y;
+      const rr = R + o.r;
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= rr * rr) continue;
+      const d = Math.sqrt(d2);
+      const nx = d > 0 ? dx / d : 0, ny = d > 0 ? dy / d : 1;
+      s.x = o.x + nx * rr;
+      s.y = o.y + ny * rr;
+      const vn = s.vx * nx + s.vy * ny;
+      if (vn < 0) {
+        const e = o.t === 'bump' ? 1 : ROCK_E;
+        s.vx -= (1 + e) * vn * nx;
+        s.vy -= (1 + e) * vn * ny;
+        if (o.t === 'bump') {
+          s.vx += nx * BUMP_BOOST;
+          s.vy += ny * BUMP_BOOST;
+          capSpeed(s);
+          pop('ring', o.x, o.y, '', '#ff5a5a', 0.35);
+          Sfx.bump();
+        } else Sfx.rock();
+      }
+    }
+  }
+
+  // (4) 아이템 줍기: 닿은 돌의 주인이 가짐
+  if (items.length) {
+    for (const it of items) {
+      for (const s of stones) {
+        if (!s.alive) continue;
+        const dx = s.x - it.x, dy = s.y - it.y;
+        if (dx * dx + dy * dy < (R + IR) * (R + IR)) {
+          it.gone = true;
+          const who = ownerOf(s.c);
+          if (inv[who].length < MAX_INV) {
+            inv[who].push(it.k);
+            pop('text', it.x, it.y, colorName(who) + ' +' + ITEMS[it.k].icon, '#ffe27a', 1.1);
+          } else {
+            pop('text', it.x, it.y, '가방이 꽉 찼어요', '#ffffff', 1.1);
+          }
+          Sfx.item();
+          break;
+        }
+      }
+    }
+    items = items.filter((it) => !it.gone);
+  }
+
+  // (5) 판 밖 제거 (방패가 있으면 한 번 튕겨 들어옴) + 멈춤 확인
   let any = false;
   for (const s of stones) {
     if (!s.alive) continue;
     if (s.x < 0 || s.x > BOARD || s.y < 0 || s.y > BOARD) {
-      s.alive = false;
-      s.vx = 0;
-      s.vy = 0;
-      fx.push({ x: s.x, y: s.y, c: s.c, t: 0 });
-      continue;
+      if (s.sh) {
+        s.sh = 0;
+        if (s.x < 0) { s.x = 0; s.vx = -s.vx * 0.5; }
+        if (s.x > BOARD) { s.x = BOARD; s.vx = -s.vx * 0.5; }
+        if (s.y < 0) { s.y = 0; s.vy = -s.vy * 0.5; }
+        if (s.y > BOARD) { s.y = BOARD; s.vy = -s.vy * 0.5; }
+        pop('text', s.x, s.y, '🛡️ 방패!', '#9fd3ff', 1);
+        Sfx.shield();
+      } else {
+        s.alive = false;
+        s.vx = 0;
+        s.vy = 0;
+        shotFalls[s.c]++;
+        fx.push({ type: 'fall', x: s.x, y: s.y, c: s.c, t: 0, life: 0.4 });
+        Sfx.fall();
+        continue;
+      }
     }
     if (s.vx * s.vx + s.vy * s.vy < STOP_SPEED * STOP_SPEED) {
       s.vx = 0;
@@ -366,6 +660,8 @@ function physicsStep() {
     for (const s of stones) {
       s.vx = 0;
       s.vy = 0;
+      s.m = 1;
+      s.bomb = 0;
     }
     moving = false;
   }
@@ -378,7 +674,24 @@ function finishSim() {
 }
 
 function afterStop() {
+  showCombo();
   uploadIfShooter();
+}
+
+// 한 번에 상대 돌을 여러 개 떨어뜨리면 콤보 표시
+function showCombo() {
+  if (!currentShot || comboShownSeq >= currentShot.seq) return;
+  comboShownSeq = currentShot.seq;
+  const by = currentShot.by;
+  const opp = shotFalls[stoneCode(other(by))];
+  const mine = shotFalls[stoneCode(by)];
+  if (opp >= 2) {
+    const word = ['', '', '더블!', '트리플!', '쿼드라!'][Math.min(opp, 4)] || '대박!!';
+    pop('banner', BOARD / 2, BOARD / 2, '🔥 ' + word + ' ' + opp + '개!', '#ffcf3f', 1.7);
+    Sfx.combo();
+  } else if (mine >= 1 && opp === 0) {
+    pop('banner', BOARD / 2, BOARD / 2, '앗, 내 돌이…', '#ffffff', 1.3);
+  }
 }
 
 /* =========================================================
@@ -410,15 +723,21 @@ function canShoot() {
     room.turn === myColor && !moving && !waitingSync() && !uploading && oppOnline());
 }
 
-// 내가 쏠 때: '어떤 돌을, 어느 방향으로, 얼마나 세게'만 보냅니다.
-async function fireShot(i, vx, vy) {
+function selectedItem() {
+  const list = inv[myColor] || [];
+  return selItem >= 0 && selItem < list.length ? list[selItem] : null;
+}
+
+// 내가 쏠 때: '어떤 돌을, 어느 방향으로, 얼마나 세게, 어떤 아이템으로'만 보냅니다.
+async function fireShot(i, vx, vy, item) {
   const seq = (room.stonesSeq || 0) + 1;
   appliedShotSeq = seq;
-  currentShot = { seq: seq, by: myColor };
-  shoot(i, vx, vy);
+  currentShot = { seq: seq, by: myColor, again: item === 'again' };
+  selItem = -1;
+  shoot(i, vx, vy, myColor, item);
   try {
     await update(roomRef, {
-      shot: { seq: seq, by: myColor, i: i, vx: vx, vy: vy },
+      shot: { seq: seq, by: myColor, i: i, vx: vx, vy: vy, item: item || '' },
       updatedAt: serverTimestamp()
     });
   } catch (e) {
@@ -426,18 +745,24 @@ async function fireShot(i, vx, vy) {
   }
 }
 
-// 돌이 모두 멈추면, 쏜 사람 기기만 최종 위치를 올립니다.
+// 돌이 모두 멈추면, 쏜 사람 기기만 최종 상태를 올립니다.
 function uploadIfShooter() {
   if (!roomRef || !currentShot || currentShot.by !== myColor) return;
   if (syncedSeq >= currentShot.seq || uploading) return;
   uploading = true;
   const st = getState();
+  const its = items.map((it) => ({ x: it.x, y: it.y, k: it.k }));
+  // 두 수마다 새 아이템이 떨어집니다.
+  if (its.length < MAX_ITEMS_ON_BOARD && currentShot.seq % 2 === 0) spawnItem(st, its, MAPS.indexOf(MAP));
   const b = st.filter((s) => s.a && s.c === 'b').length;
   const w = st.filter((s) => s.a && s.c === 'w').length;
   const upd = {
     stones: st,
+    items: its.length ? its : null,
+    'inv/black': inv.black.length ? inv.black : null,
+    'inv/white': inv.white.length ? inv.white : null,
     stonesSeq: currentShot.seq,
-    turn: other(myColor),
+    turn: currentShot.again ? myColor : other(myColor),
     updatedAt: serverTimestamp()
   };
   if (b === 0 || w === 0) {
@@ -481,29 +806,33 @@ function onRoom(v) {
 
   // 새 판 시작 (처음 들어왔을 때, 재대결)
   if (localRound !== v.round) {
+    const firstLoad = localRound === null;
     localRound = v.round;
-    setState(v.stones);
+    setState(v);
     syncedSeq = v.stonesSeq || 0;
     appliedShotSeq = syncedSeq;
+    comboShownSeq = syncedSeq;
     currentShot = null;
     uploading = false;
+    selItem = -1;
     fx = [];
+    if (opp && v.status === 'playing') pop('banner', BOARD / 2, BOARD / 2, (firstLoad ? '' : '새 판! ') + '맵: ' + MAP.name, '#ffffff', 1.8);
   }
 
-  // 새 발사가 왔으면, 마지막으로 맞춘 위치에서 똑같이 시뮬레이션
+  // 새 발사가 왔으면, 마지막으로 맞춘 상태에서 똑같이 시뮬레이션
   const sh = v.shot;
   if (sh && sh.seq > appliedShotSeq) {
     appliedShotSeq = sh.seq;
-    currentShot = { seq: sh.seq, by: sh.by };
-    setState(v.stones);
-    shoot(sh.i, sh.vx, sh.vy);
+    currentShot = { seq: sh.seq, by: sh.by, again: sh.item === 'again' };
+    setState(v);
+    shoot(sh.i, sh.vx, sh.vy, sh.by, sh.item || null);
   }
 
-  // 쏜 사람이 최종 위치를 올렸으면 그 위치로 맞춤 (차례도 같이 넘어감)
+  // 쏜 사람이 최종 상태를 올렸으면 그 상태로 맞춤 (차례도 같이 넘어감)
   const ss = v.stonesSeq || 0;
   if (ss > syncedSeq) {
     syncedSeq = ss;
-    setState(v.stones);
+    setState(v);
   }
 
   // 둘 다 재대결을 누르면 방장(흑)이 새 판을 준비
@@ -518,9 +847,14 @@ function onRoom(v) {
 
 function startRematch(v) {
   const nextRound = (v.round || 1) + 1;
+  const mapIdx = Math.floor(Math.random() * MAPS.length);
+  const nd = newRoundData(mapIdx);
   update(roomRef, {
     round: nextRound,
-    stones: initialState(),
+    stones: nd.stones,
+    items: nd.items,
+    inv: null,
+    map: mapIdx,
     stonesSeq: (v.stonesSeq || 0) + 1,
     shot: null,
     turn: nextRound % 2 === 1 ? 'black' : 'white',   // 판마다 선공이 바뀜
@@ -560,7 +894,7 @@ function renderGameModal() {
     else if (meReq) sub = '상대가 재대결을 수락하기를 기다리는 중입니다.';
     else if (oppReq) sub = '상대가 재대결을 원합니다!';
     showModal(title, text, sub, [
-      { label: meReq ? '기다리는 중…' : '재대결', primary: true, disabled: meReq || !on, keep: true, onClick: requestRematch },
+      { label: meReq ? '기다리는 중…' : '재대결 (새 맵)', primary: true, disabled: meReq || !on, keep: true, onClick: requestRematch },
       { label: '나가기', onClick: leaveRoom }
     ]);
   } else if (opp && !on && !leftDismissed) {
@@ -638,13 +972,17 @@ async function createRoom() {
       const r = ref(db, 'rooms/' + code);
       const s = await get(r);
       if (s.exists() && !isExpired(s.val())) continue;   // 사용 중인 코드면 다시 뽑기
+      const mapIdx = Math.floor(Math.random() * MAPS.length);
+      const nd = newRoundData(mapIdx);
       await set(r, {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
         status: 'waiting',
         round: 1,
         turn: 'black',
-        stones: initialState(),
+        stones: nd.stones,
+        items: nd.items,
+        map: mapIdx,
         stonesSeq: 0,
         players: { black: { id: myId, online: true } },
         score: { black: 0, white: 0 }
@@ -716,6 +1054,7 @@ function enterRoom(code, color) {
   leftDismissed = false;
   resetDoneRound = null;
   uploading = false;
+  selItem = -1;
   startPresence();
   roomUnsub = onValue(roomRef, (snap) => onRoom(snap.val()), (e) => {
     teardown();
@@ -736,8 +1075,9 @@ function teardown() {
   localRound = null;
   currentShot = null;
   flip = false;
+  selItem = -1;
   sessionStorage.removeItem('alkkagi_room');
-  setState(initialState());
+  setState({ stones: initialState(), map: 0 });
   fx = [];
   hideModal();
 }
@@ -769,6 +1109,7 @@ function showScreen(name) {
   $('menu').classList.toggle('hidden', name !== 'menu');
   $('waiting').classList.toggle('hidden', name !== 'waiting');
   $('hud').classList.toggle('hidden', name !== 'game');
+  $('itemBar').classList.toggle('hidden', name !== 'game');
 }
 
 function showModal(title, text, sub, buttons) {
@@ -810,14 +1151,16 @@ function updateHud() {
     status = currentShot && currentShot.by === myColor ? '내 돌이 움직이는 중…' : '상대가 쏜 돌이 움직이는 중…';
   } else if (waitingSync()) {
     status = currentShot.by === myColor ? '최종 위치를 보내는 중…' : '상대 화면과 위치를 맞추는 중…';
-  } else if (room.turn === myColor) status = '내 차례 — 내 돌을 당겼다 놓으세요';
-  else status = '상대 차례 — 기다려 주세요';
+  } else if (room.turn === myColor) {
+    status = currentShot && currentShot.again && currentShot.by === myColor ? '🔁 한 번 더! 내 차례' : '내 차례 — 내 돌을 당겼다 놓으세요';
+  } else status = '상대 차례 — 기다려 주세요';
 
-  const key = [roomCode, myColor, status, dot, alive('b'), alive('w'), sc.black, sc.white].join('|');
+  const key = [roomCode, myColor, status, dot, alive('b'), alive('w'), sc.black, sc.white, MAP.name].join('|');
   if (key === hudCache) return;
   hudCache = key;
   $('hudRoom').textContent = '방 ' + roomCode;
   $('hudMe').textContent = '나: ' + colorName(myColor);
+  $('hudMap').textContent = '맵: ' + MAP.name;
   $('turnText').innerHTML = '';
   const d = document.createElement('span');
   d.className = 'dot ' + dot;
@@ -825,6 +1168,32 @@ function updateHud() {
   $('turnText').appendChild(document.createTextNode(status));
   $('hudCount').textContent = '남은 돌 흑 ' + alive('b') + ' · 백 ' + alive('w') +
     '  |  전적 ' + (sc.black || 0) + ' : ' + (sc.white || 0);
+}
+
+let itemCache = '';
+function updateItemBar() {
+  if (currentScreen !== 'game' || !room) return;
+  const mine = inv[myColor] || [];
+  const opp = inv[other(myColor)] || [];
+  const can = canShoot();
+  if (!can && selItem >= 0) selItem = -1;
+  if (selItem >= mine.length) selItem = -1;
+  const key = [mine.join(), opp.join(), selItem, can, Sfx.on].join('|');
+  if (key === itemCache) return;
+  itemCache = key;
+  let h = '';
+  for (let i = 0; i < MAX_INV; i++) {
+    const k = mine[i];
+    if (k) h += '<button class="itm' + (i === selItem ? ' sel' : '') + '" data-i="' + i + '" title="' + ITEMS[k].name + '"' + (can ? '' : ' disabled') + '>' + ITEMS[k].icon + '</button>';
+    else h += '<button class="itm empty" disabled></button>';
+  }
+  $('myItems').innerHTML = h;
+  const sel = selectedItem();
+  $('itemDesc').innerHTML = sel
+    ? '<b>' + ITEMS[sel].icon + ' ' + ITEMS[sel].name + '</b> 준비! ' + ITEMS[sel].desc
+    : (mine.length ? (can ? '아이템을 누르고 쏘면 사용돼요.' : '내 차례에 쓸 수 있어요.') : '판 위의 아이템 방울에 돌을 닿게 해 보세요.');
+  $('oppItems').textContent = '상대 아이템 ' + opp.map((k) => ITEMS[k].icon).join('') + (opp.length ? '' : '없음');
+  $('btnSound').textContent = Sfx.on ? '🔊' : '🔇';
 }
 
 /* =========================================================
@@ -885,22 +1254,151 @@ function drawStone(x, y, c, k, alpha) {
   ctx.globalAlpha = 1;
 }
 
-function drawText(str, x, y, color) {
+// 글자/이모지는 백 화면(뒤집힌 판)에서도 바로 보이게 그립니다.
+function drawText(str, x, y, color, size, alpha) {
   ctx.save();
   ctx.translate(x, y);
   if (flip) ctx.rotate(Math.PI);
-  ctx.font = 'bold 30px sans-serif';
+  ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+  ctx.font = 'bold ' + (size || 30) + 'px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.lineWidth = 6;
+  ctx.lineWidth = Math.max(4, (size || 30) / 5);
   ctx.strokeStyle = 'rgba(0,0,0,0.6)';
   ctx.strokeText(str, 0, 0);
   ctx.fillStyle = color;
   ctx.fillText(str, 0, 0);
   ctx.restore();
 }
+function drawEmoji(str, x, y, size) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (flip) ctx.rotate(Math.PI);
+  ctx.font = size + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(str, 0, 2);
+  ctx.restore();
+}
+
+function drawZone(o) {
+  ctx.save();
+  ctx.beginPath();
+  if (o.w) roundRectPath(o.x, o.y, o.w, o.h, 24);
+  else ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+  if (o.t === 'ice') {
+    ctx.fillStyle = 'rgba(175,220,255,0.72)';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.stroke();
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.lineWidth = 2;
+    const cx = o.w ? o.x + o.w / 2 : o.x, cy = o.w ? o.y + o.h / 2 : o.y;
+    for (let k = -3; k <= 3; k++) {
+      ctx.beginPath();
+      ctx.moveTo(cx + k * 70 - 40, cy - 60 + k * 12);
+      ctx.lineTo(cx + k * 70 + 30, cy - 20 + k * 12);
+      ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle = 'rgba(246,224,160,0.97)';
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(160,115,45,0.8)';
+    ctx.stroke();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(170,125,55,0.55)';
+    const x0 = o.w ? o.x : o.x - o.r, y0 = o.w ? o.y : o.y - o.r;
+    const w = o.w || o.r * 2, h = o.h || o.r * 2;
+    for (let yy = y0 + 8; yy < y0 + h; yy += 18) {
+      for (let xx = x0 + ((yy / 18) % 2) * 9 + 6; xx < x0 + w; xx += 18) {
+        ctx.beginPath();
+        ctx.arc(xx, yy, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawBlocker(o) {
+  if (o.t === 'rock') {
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath();
+    ctx.arc(o.x + 4, o.y + 6, o.r, 0, Math.PI * 2);
+    ctx.fill();
+    const gr = ctx.createRadialGradient(o.x - o.r * 0.35, o.y - o.r * 0.4, o.r * 0.1, o.x, o.y, o.r);
+    gr.addColorStop(0, '#b9b4aa');
+    gr.addColorStop(1, '#5d5850');
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#3c3832';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    // 돌 표면 얼룩
+    ctx.fillStyle = 'rgba(70,65,58,0.45)';
+    for (const [ax, ay, ar] of [[-0.35, 0.2, 0.16], [0.25, 0.35, 0.12], [0.3, -0.15, 0.09], [-0.1, -0.4, 0.08]]) {
+      ctx.beginPath();
+      ctx.arc(o.x + ax * o.r, o.y + ay * o.r, ar * o.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    ctx.fillStyle = '#d63b3b';
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, o.r * 0.68, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#8f1d1d';
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+    ctx.stroke();
+    drawEmoji('⭐', o.x, o.y, o.r * 0.9);
+  }
+}
+
+function drawFx() {
+  for (const f of fx) {
+    const p = f.t / f.life;
+    if (f.type === 'fall') {
+      const k = Math.max(0, 1 - p);
+      drawStone(f.x, f.y, f.c, 0.4 + 0.6 * k, k);
+    } else if (f.type === 'text') {
+      const g = flip ? -1 : 1;
+      drawText(f.txt, f.x, f.y - g * 50 * p, f.color, 30, Math.max(0, 1 - p * p));
+    } else if (f.type === 'boom') {
+      ctx.globalAlpha = Math.max(0, 1 - p);
+      ctx.fillStyle = f.color;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, BOMB_R * (0.3 + 0.7 * p), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    } else if (f.type === 'ring') {
+      ctx.globalAlpha = Math.max(0, 1 - p);
+      ctx.strokeStyle = f.color;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, 30 + 50 * p, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    } else if (f.type === 'banner') {
+      const s = p < 0.15 ? 0.6 + p / 0.15 * 0.5 : 1.1;
+      const a = p > 0.75 ? Math.max(0, 1 - (p - 0.75) / 0.25) : 1;
+      drawText(f.txt, f.x, f.y, f.color, Math.round(64 * s), a);
+    }
+  }
+}
 
 function draw() {
+  const now = performance.now();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -917,6 +1415,9 @@ function draw() {
   ctx.lineWidth = 4;
   ctx.strokeStyle = '#8a6428';
   ctx.stroke();
+
+  // 얼음·모래 구역 (줄보다 아래)
+  for (const o of MAP.obs) if (o.t === 'ice' || o.t === 'sand') drawZone(o);
 
   // 줄
   ctx.strokeStyle = 'rgba(60,40,15,0.75)';
@@ -938,20 +1439,56 @@ function draw() {
     }
   }
 
-  // 떨어지는 돌
-  for (const f of fx) {
-    const k = Math.max(0, 1 - f.t / 0.4);
-    drawStone(f.x, f.y, f.c, 0.4 + 0.6 * k, k);
-  }
+  // 바위·범퍼
+  for (const o of MAP.obs) if (o.t === 'rock' || o.t === 'bump') drawBlocker(o);
+
+  // 아이템 방울 (둥실둥실)
+  items.forEach((it, i) => {
+    const bob = Math.sin(now / 300 + i * 1.7) * 4;
+    const y = it.y + (flip ? -bob : bob);
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.beginPath();
+    ctx.arc(it.x, y, IR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'hsl(' + ((now / 8 + i * 120) % 360) + ',85%,55%)';
+    ctx.stroke();
+    drawEmoji(ITEMS[it.k].icon, it.x, y, 26);
+  });
+
+  // 떨어지는 효과 등
+  drawFx();
 
   // 돌
   for (const s of stones) {
-    if (s.alive) drawStone(s.x, s.y, s.c, 1, 1);
+    if (!s.alive) continue;
+    drawStone(s.x, s.y, s.c, 1, 1);
+    if (s.sh) {
+      ctx.strokeStyle = 'rgba(80,170,255,0.95)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, R + 5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (s.bomb) {
+      ctx.strokeStyle = 'rgba(255,90,30,' + (0.5 + 0.5 * Math.sin(now / 60)) + ')';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, R + 6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (s.m > 1) {
+      ctx.strokeStyle = 'rgba(120,70,20,0.9)';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, R + 5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
 
   // 쏠 수 있는 내 돌 표시
   if (canShoot() && !drag) {
-    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 250);
+    const pulse = 0.5 + 0.5 * Math.sin(now / 250);
     ctx.strokeStyle = 'rgba(230,57,70,' + (0.35 + 0.55 * pulse) + ')';
     ctx.lineWidth = 4;
     const mc = stoneCode(myColor);
@@ -969,6 +1506,8 @@ function draw() {
     const dx = drag.px - s.x;
     const dy = drag.py - s.y;
     const len = Math.sqrt(dx * dx + dy * dy);
+    const item = selectedItem();
+    const boost = item === 'power' ? POWER_MUL : 1;
     if (len > 0) {
       const cl = Math.min(len, MAX_DRAG);
       ctx.setLineDash([10, 8]);
@@ -985,7 +1524,7 @@ function draw() {
       const ux = -dx / len;
       const uy = -dy / len;
       const col = 'hsl(' + Math.round(120 * (1 - p)) + ',85%,45%)';
-      const L = R + 30 + p * 260;
+      const L = R + 30 + p * 260 * boost;
       const sx = s.x + ux * (R + 6);
       const sy = s.y + uy * (R + 6);
       const ex = s.x + ux * L;
@@ -1010,7 +1549,7 @@ function draw() {
       ctx.arc(s.x, s.y, R + 5, 0, Math.PI * 2);
       ctx.stroke();
       const g = flip ? -1 : 1;
-      drawText(Math.round(p * 100) + '%', s.x, s.y - g * (R + 34), col);
+      drawText((item ? ITEMS[item].icon + ' ' : '') + Math.round(p * 100 * boost) + '%', s.x, s.y - g * (R + 34), col);
     } else {
       ctx.strokeStyle = 'rgba(255,255,255,0.8)';
       ctx.lineWidth = 4;
@@ -1075,11 +1614,12 @@ canvas.addEventListener('pointerup', (e) => {
   const dy = d.py - s.y;
   const len = Math.sqrt(dx * dx + dy * dy);
   if (len < MIN_DRAG) return;   // 너무 짧게 당기면 취소
+  const item = selectedItem();
   const power = Math.min(len, MAX_DRAG) / MAX_DRAG;
-  const sp = power * MAX_SPEED;
+  const sp = power * MAX_SPEED * (item === 'power' ? POWER_MUL : 1);
   const vx = Math.round((-dx / len) * sp * 1000) / 1000;
   const vy = Math.round((-dy / len) * sp * 1000) / 1000;
-  fireShot(d.i, vx, vy);
+  fireShot(d.i, vx, vy, item);
 });
 
 canvas.addEventListener('pointercancel', () => { drag = null; });
@@ -1111,6 +1651,22 @@ $('btnCopy').addEventListener('click', async () => {
   }
   setTimeout(() => { $('btnCopy').textContent = '코드 복사'; }, 1500);
 });
+$('myItems').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-i]');
+  if (!b || !canShoot()) return;
+  const i = +b.dataset.i;
+  selItem = selItem === i ? -1 : i;
+});
+$('btnSound').addEventListener('click', () => {
+  Sfx.on = !Sfx.on;
+  try { localStorage.setItem('alkkagi_sound', Sfx.on ? '1' : '0'); } catch (e) {}
+});
+$('helpItems').innerHTML = ITEM_KEYS.map((k) =>
+  '<li><span class="ic">' + ITEMS[k].icon + '</span><span><b>' + ITEMS[k].name + '</b> — ' + ITEMS[k].desc + '</span></li>').join('');
+const openHelp = () => $('help').classList.remove('hidden');
+$('btnHelp').addEventListener('click', openHelp);
+$('btnHelp2').addEventListener('click', openHelp);
+$('btnHelpClose').addEventListener('click', () => $('help').classList.add('hidden'));
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && moving) finishSim();
@@ -1139,16 +1695,17 @@ function frame(t) {
     }
   }
   for (const f of fx) f.t += dt;
-  fx = fx.filter((f) => f.t < 0.4);
+  fx = fx.filter((f) => f.t < f.life);
   draw();
   updateHud();
+  updateItemBar();
   requestAnimationFrame(frame);
 }
 
 new ResizeObserver(resize).observe($('stage'));
 window.addEventListener('resize', resize);
 resize();
-setState(initialState());
+setState({ stones: initialState(), map: 0 });
 showScreen('menu');
 
 const saved = sessionStorage.getItem('alkkagi_room');
@@ -1159,6 +1716,11 @@ if (saved) {
 setTimeout(cleanupOldRooms, 1500);
 window.__alkkagiReady = true;
 requestAnimationFrame(frame);
+
+// 테스트용 (브라우저 콘솔에서 확인할 때만 사용)
+window.__alk = { get stones() { return stones; }, get items() { return items; }, get inv() { return inv; },
+  setState, shoot, physicsStep, MAPS, ITEMS, setMap: (i) => { MAP = MAPS[i]; },
+  run() { while (moving) physicsStep(); return getState(); } };
 </script>
 </body>
 </html>

@@ -130,6 +130,7 @@
   .probs button { width:40px; height:40px; padding:0; border-radius:50%; background:#efe9dc; }
   .probs button.ok { background:var(--good); color:#fff; }
   .probs button.cur { outline:3px solid var(--ink); outline-offset:2px; }
+  .probs button.rnd { width:auto; padding:0 14px; border-radius:99px; font-size:14px; }
   .inst { display:flex; gap:8px; align-items:flex-start; background:#fff3d6; border-left:5px solid var(--hl); border-radius:8px; padding:10px 8px 10px 12px; font-size:17px; line-height:1.55; margin:6px 0 10px; }
   .inst .it { flex:1; }
   .inst .spk { padding:4px 9px; font-size:18px; background:#fbe7b5; flex:none; }
@@ -439,6 +440,7 @@ class Scene {
     this.layer.querySelectorAll('.flt').forEach((e) => e.remove());
     this.interactive = false;
     this.mode = null;
+    this.pairing = 0;
     this.layout();
   }
   setBasket(on) { this.sc.classList.toggle('nobasket', !on); this.layout(true); }
@@ -624,6 +626,24 @@ class Scene {
     requestAnimationFrame(() => { if (!st.dying) { st.scale = 1; this.apply(st); } });
     return st;
   }
+  // 0쌍 1개 바로 만들기 (연습·도전에서 버튼 누를 때). 정렬이 끝나기 전에 또 눌러도 됨
+  addPairNow() {
+    const w = this.make('w'), b = this.make('b');
+    const m = this.metrics();
+    const k = (this.pairing = (this.pairing || 0) + 1);
+    const cx = m.bx + m.bw / 2 + ((k - 1) % 5 - 2) * m.s * 0.9, cy = m.by + m.bh / 2;
+    w.ov = { x: cx - m.s * 0.55, y: cy };
+    b.ov = { x: cx + m.s * 0.55, y: cy };
+    this.layout();
+    requestAnimationFrame(() => [w, b].forEach((st) => { if (!st.dying) { st.scale = 1; this.apply(st); } }));
+    this.label('0', cx, cy - m.s * 0.95);
+    setTimeout(() => {
+      this.pairing = Math.max(0, this.pairing - 1);
+      [w, b].forEach((st) => { delete st.ov; if (!st.dying && st.where === 'board') st.el.classList.add('fresh'); });
+      this.layout();
+    }, 380);
+    return [w, b];
+  }
   removeNow(st) {
     st.dying = true; st.scale = 0.2; st.op = 0;
     this.apply(st);
@@ -639,7 +659,7 @@ class Scene {
     this.layout();
   }
   async addPairs(n, stag) {
-    if (stag === undefined) stag = 320;
+    if (stag === undefined) stag = 260;
     this.unmark();
     const made = [];
     for (let i = 0; i < n; i++) made.push([this.make('w'), this.make('b')]);
@@ -658,10 +678,10 @@ class Scene {
       this.label('0', w.ov.x + m.s * 0.55, cy - m.s * 0.95);
       if (stag) await this.w(stag);
     }
-    await this.w(900);
+    await this.w(600);
     made.forEach((p) => p.forEach((st) => { delete st.ov; st.el.classList.add('fresh'); }));
     this.layout();
-    await this.w(650);
+    await this.w(450);
     return made;
   }
   async cancelPair(w, b) {
@@ -682,6 +702,7 @@ class Scene {
     this.unmark();
     const W = this.live('w'), B = this.live('b');
     const k = Math.min(W.length, B.length);
+    for (let i = 0; i < k; i++) W[i].dying = B[i].dying = true;   // 바로 '없어지는 중'으로 표시
     const jobs = [];
     for (let i = 0; i < k; i++) jobs.push(this.w(i * 170).then(() => this.cancelPair(W[i], B[i])));
     await Promise.all(jobs);
@@ -727,8 +748,14 @@ async function solve(S, a, op, b) {
   } else {
     const have = S.count(cb);
     S.say('빼기 ' + par(b) + ': 판에서 ' + ms(cb) + ' ' + cname(cb) + ' ' + nb + '개를 덜어 내 바구니에 넣어요.');
-    await S.pause(1800);
+    if (have >= nb) {
+      // 돌이 충분하면 말하면서 바로 바구니로 옮김
+      await S.pause(900);
+      await S.toBasketN(cb, nb);
+      await S.pause(800);
+    }
     if (have < nb) {
+      await S.pause(1500);
       const m = nb - have;
       S.say((have === 0
         ? '그런데 판에 ' + cname(cb) + '이 하나도 없어요! '
@@ -737,10 +764,10 @@ async function solve(S, a, op, b) {
       await S.pause(1200);
       await S.addPairs(m);
       await S.pause(1000);
+      S.say('이제 ' + cname(cb) + ' ' + nb + '개를 바구니에 넣어요.');
+      await S.toBasketN(cb, nb);
+      await S.pause(800);
     }
-    S.say('이제 ' + cname(cb) + ' ' + nb + '개를 바구니에 넣어요.');
-    await S.toBasketN(cb, nb);
-    await S.pause(800);
   }
   const r = calc(a, op, b);
   const rest = r === 0 ? '판에 남은 돌이 없어요' : '판에 ' + ms(col(r)) + ' ' + cname(col(r)) + ' ' + Math.abs(r) + '개가 남았어요';
@@ -934,22 +961,18 @@ class ModelTask {
       this.updateTargets();
     }
   }
-  async doPair(a, b) {
-    this.busy = true;
+  // 사라지는 애니메이션은 따로 진행되고, 학생은 바로 다음 돌을 누를 수 있어요.
+  doPair(a, b) {
     this.msg('');
-    try { await this.S.cancelPair(a, b); this.S.layout(); } catch (e) { return; }
-    this.busy = false;
+    this.S.cancelPair(a, b).then(() => this.S.layout()).catch(() => {});
     this.afterPair();
   }
-  async cancelAll() {
-    if (this.busy) return;
-    this.busy = true;
+  cancelAll() {
     this.clearSel();
-    try { await this.S.cancelAll(); } catch (e) { return; }
-    this.busy = false;
+    this.S.cancelAll().catch(() => {});
     this.afterPair();
   }
-  async makePair() {
+  makePair() {
     if (this.busy) return;
     const cb = col(this.b);
     const remain = Math.abs(this.b) - this.S.count(cb, 'basket');
@@ -957,9 +980,7 @@ class ModelTask {
       this.msg('판에 ' + cname(cb) + '이 충분해요. 0쌍은 돌이 모자랄 때만 만들어요.', 'bad');
       return;
     }
-    this.busy = true;
-    try { await this.S.addPairs(1, 0); } catch (e) { return; }
-    this.busy = false;
+    this.S.addPairNow();
     this.msg('0쌍을 하나 만들었어요. 0을 더했으니 판의 값은 그대로예요!', 'ok');
     this.setInst(this.basketInst());
     this.updateTargets();
@@ -972,18 +993,15 @@ class ModelTask {
       st.el.animate([{ opacity: 1 }, { opacity: 0.3 }, { opacity: 1 }], { duration: 400 });
       return false;
     }
-    this.busy = true;
     this.msg('');
-    this.S.toBasket([st], 0).then(() => {
-      this.busy = false;
-      if (this.S.count(cb, 'basket') >= nb) {
-        if (Math.min(this.S.count('w'), this.S.count('b')) > 0) { this.setPhase('pair'); this.msg('바구니에 다 넣었어요. 남은 0쌍을 없애요.', 'ok'); }
-        else { this.setPhase('answer'); this.msg('바구니에 ' + cname(cb) + ' ' + nb + '개를 다 넣었어요!', 'ok'); }
-      } else {
-        this.setInst(this.basketInst());
-        this.updateTargets();
-      }
-    }).catch(() => {});
+    this.S.toBasket([st], 0).catch(() => {});   // 옮겨지는 동안에도 다음 돌을 누를 수 있어요.
+    if (this.S.count(cb, 'basket') >= nb) {
+      if (Math.min(this.S.count('w'), this.S.count('b')) > 0) { this.setPhase('pair'); this.msg('바구니에 다 넣었어요. 남은 0쌍을 없애요.', 'ok'); }
+      else { this.setPhase('answer'); this.msg('바구니에 ' + cname(cb) + ' ' + nb + '개를 다 넣었어요!', 'ok'); }
+    } else {
+      this.setInst(this.basketInst());
+      this.updateTargets();
+    }
     return true;
   }
 
@@ -1021,6 +1039,7 @@ class ModelTask {
     if (v === null) { this.msg('답을 입력하세요.', 'bad'); return; }
     const r = calc(this.a, this.op, this.b);
     const ok = v === r;
+    if (ok || this.o.oneShot) this.o.onSolved && this.o.onSolved(ok);
     if (ok) {
       this.setEq(r);
       this.setPhase('done');
@@ -1038,7 +1057,6 @@ class ModelTask {
       else if (this.wrong >= 2) t = '판에 남은 돌: 흰돌 ' + this.S.count('w') + '개, 검은돌 ' + this.S.count('b') + '개. 흰돌은 +, 검은돌은 −예요.';
       this.msg(t, 'bad');
     }
-    if (ok || this.o.oneShot) this.o.onSolved && this.o.onSolved(ok);
   }
 }
 
@@ -1211,15 +1229,15 @@ const prTask = new ModelTask($('#prTask'), {
     const next = PRACTICE.findIndex((_, i) => !prDone.has(i));
     const list = [];
     if (next >= 0) list.push(btn('다음 문제 ▶', () => prLoad(next), 'primary'));
-    list.push(btn('🎲 새 문제', prRandom));
-    list.push(btn('도전하러 가기 ▶', () => go('challenge'), next >= 0 ? '' : 'primary'));
+    list.push(btn('무작위 새 문제', prRandom, next >= 0 ? '' : 'primary'));
+    if (next < 0) list.push(btn('연습 기록 지우고 처음부터', () => { prDone.clear(); store('pr_done', []); prLoad(0); }, 'ghost'));
     return list;
   }
 });
 function renderChips() {
   $('#prChips').innerHTML = PRACTICE.map((p, i) =>
     '<button data-i="' + i + '" class="' + (prDone.has(i) ? 'ok ' : '') + (!prRandomMode && prIndex === i ? 'cur' : '') + '" title="' + expr(...p) + '">' + (i + 1) + '</button>'
-  ).join('') + '<button data-i="r" title="새 문제" class="' + (prRandomMode ? 'cur' : '') + '">🎲</button>';
+  ).join('') + '<button data-i="r" title="무작위 새 문제" class="rnd ' + (prRandomMode ? 'cur' : '') + '">무작위</button>';
 }
 function prLoad(i) { prIndex = i; prRandomMode = false; prTask.load(PRACTICE[i]); renderChips(); }
 function prRandom() { prRandomMode = true; prTask.load(genProblem(rand(0, 3), 6)); renderChips(); }
