@@ -21,7 +21,6 @@
     padding:11px 16px; cursor:pointer; background:#ece8df; color:var(--ink); touch-action:manipulation;
   }
   button.primary { background:var(--accent); color:#fff; }
-  button.good { background:var(--good); color:#fff; }
   button.ghost { background:transparent; border:1px solid #d3cab7; color:var(--muted); }
   button:disabled { opacity:.4; cursor:default; }
   button:focus-visible { outline:3px solid var(--hl); outline-offset:2px; }
@@ -53,6 +52,8 @@
   .card { background:var(--paper); color:var(--ink); border-radius:16px; padding:18px 16px; box-shadow:0 6px 24px rgba(0,0,0,.25); }
   h2 { font-size:21px; }
   .pill { display:inline-block; background:#efe9dc; color:#6b5a3c; border-radius:99px; padding:3px 10px; font-size:13px; font-weight:700; white-space:nowrap; }
+  .pill.play { background:#fde3df; color:var(--accent); }
+  .pill.end { background:#dcf0e3; color:var(--good); }
   .head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px; }
   .eq { font-size:clamp(28px, 6.5vw, 44px); font-weight:800; text-align:center; margin:6px 0 12px; font-variant-numeric:tabular-nums; min-height:1.2em; }
   .eq .q { color:var(--accent); }
@@ -79,15 +80,17 @@
     position:relative; width:26%; max-width:210px; height:var(--bh); border-radius:18px; border:3px solid #6e4a22;
     background-color:#b07d45;
     background-image:repeating-linear-gradient(45deg, rgba(0,0,0,.12) 0 6px, transparent 6px 12px), repeating-linear-gradient(-45deg, rgba(255,255,255,.08) 0 6px, transparent 6px 12px);
-    box-shadow:inset 0 6px 14px rgba(0,0,0,.35);
+    box-shadow:inset 0 6px 14px rgba(0,0,0,.35); transition:box-shadow .2s;
   }
+  .basket.hot { box-shadow:inset 0 6px 14px rgba(0,0,0,.35), 0 0 0 5px var(--hl); }
   .basket .tag { left:50%; top:6px; transform:translateX(-50%); }
   .scene.nobasket .basket { display:none; }
   .layer { position:absolute; inset:0; pointer-events:none; z-index:2; }
   .stone { position:absolute; left:0; top:0; border-radius:50%; transition:transform .5s cubic-bezier(.3,.75,.35,1), opacity .4s, width .35s, height .35s; }
-  .scene.interactive .stone { pointer-events:auto; cursor:pointer; }
+  .scene.interactive .stone { pointer-events:auto; cursor:grab; touch-action:none; }
   .stone.target::before { content:""; position:absolute; inset:-6px; border-radius:50%; border:3px solid var(--hl); animation:pulse 1s ease-in-out infinite; }
   .stone.sel::before { content:""; position:absolute; inset:-7px; border-radius:50%; border:4px solid var(--accent); animation:none; }
+  .stone.hover::before { content:""; position:absolute; inset:-8px; border-radius:50%; border:5px solid var(--good); animation:none; }
   .stone.fresh::after { content:""; position:absolute; inset:-5px; border-radius:50%; border:3px dashed var(--blue); }
   @keyframes pulse { 50% { opacity:.25; } }
   .flt {
@@ -104,14 +107,14 @@
     .scene { flex-direction:column; --bh:210px; gap:8px; }
     .board { flex:none; }
     .basket { width:100%; max-width:none; height:96px; }
-    .probs button { width:34px; height:34px; font-size:14px; }
-    .probs { gap:5px; }
   }
 
   /* ---------- 설명 글 ---------- */
-  .log { min-height:100px; margin-top:10px; background:#f4efe3; border-radius:12px; padding:10px 14px; font-size:17px; line-height:1.55; }
-  .log .ln.old { opacity:.45; font-size:15px; }
-  .log .ln.ans { font-size:19px; color:var(--good); }
+  .log { min-height:100px; margin-top:10px; background:#f4efe3; border-radius:12px; padding:10px 14px; font-size:17px; line-height:1.6; color:#3d3a34; }
+  .log .ln { font-weight:400; }
+  .log .ln.cur { font-weight:800; color:var(--ink); }
+  .log .ln.ans { color:var(--good); }
+  .log .hint { color:var(--muted); }
   .controls { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; align-items:center; margin-top:12px; }
   select { font:inherit; padding:9px; border-radius:10px; border:1px solid #ccc; background:#fff; color:var(--ink); }
   .dots { display:flex; justify-content:center; gap:7px; margin-top:12px; }
@@ -122,18 +125,21 @@
   .rule h3 { font-size:17px; margin-bottom:6px; }
   .think { border:2px dashed var(--accent); border-radius:12px; padding:14px; margin-top:10px; line-height:1.8; font-size:17px; }
 
-  /* ---------- 연습 ---------- */
+  /* ---------- 연습 / 도전 공통 ---------- */
   .probs { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-bottom:6px; }
   .probs button { width:40px; height:40px; padding:0; border-radius:50%; background:#efe9dc; }
   .probs button.ok { background:var(--good); color:#fff; }
   .probs button.cur { outline:3px solid var(--ink); outline-offset:2px; }
-  .inst { background:#fff3d6; border-left:5px solid var(--hl); border-radius:8px; padding:10px 12px; font-size:17px; line-height:1.55; margin:6px 0 10px; }
+  .inst { display:flex; gap:8px; align-items:flex-start; background:#fff3d6; border-left:5px solid var(--hl); border-radius:8px; padding:10px 8px 10px 12px; font-size:17px; line-height:1.55; margin:6px 0 10px; }
+  .inst .it { flex:1; }
+  .inst .spk { padding:4px 9px; font-size:18px; background:#fbe7b5; flex:none; }
   .tools { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:10px; }
   .msg { min-height:1.6em; text-align:center; margin-top:10px; font-weight:600; line-height:1.5; font-size:16px; }
   .msg.bad { color:var(--accent); }
   .msg.ok { color:var(--good); }
   .btn-pulse { animation:bp 1s ease-in-out infinite; }
   @keyframes bp { 50% { box-shadow:0 0 0 6px rgba(242,181,29,.65); } }
+  @media (max-width:560px) { .probs button { width:34px; height:34px; font-size:14px; } .probs { gap:5px; } }
 
   /* ---------- 답 입력 키패드 ---------- */
   .kp { max-width:300px; margin:10px auto 0; }
@@ -145,17 +151,25 @@
   .kp-grid .z { grid-column:span 2; }
 
   /* ---------- 도전 ---------- */
-  .score-row { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
-  .score { font-size:24px; font-weight:800; }
-  .stat { color:var(--muted); font-size:14px; line-height:1.5; }
-  .slots { display:flex; gap:5px; flex-wrap:wrap; }
+  .intro { text-align:center; line-height:1.7; font-size:17px; }
+  .intro .bigrule { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin:14px 0; }
+  .intro .bigrule div { background:#f4efe3; border-radius:12px; padding:12px 8px; }
+  .intro .bigrule b { display:block; font-size:28px; color:var(--accent); }
+  .runbar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .score { font-size:22px; font-weight:800; }
+  .clock { font-size:26px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .clock.low { color:var(--accent); }
+  .tbar { height:10px; background:#ebe4d4; border-radius:99px; overflow:hidden; margin:8px 0 6px; }
+  .tbar i { display:block; height:100%; background:var(--good); border-radius:99px; transition:width .25s linear; }
+  .tbar.low i { background:var(--accent); }
+  .slots { display:flex; gap:5px; flex-wrap:wrap; justify-content:center; margin-bottom:4px; }
   .slot { width:24px; height:24px; border-radius:50%; border:2px dashed #c5bba6; }
   .slot.w { border:none; }
+  .stat { color:var(--muted); font-size:14px; line-height:1.5; }
 
   /* ---------- 팝업 ---------- */
   .overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:50; display:flex; align-items:center; justify-content:center; padding:14px; }
-  .overlay .card { width:100%; max-width:760px; max-height:94vh; overflow:auto; }
-  .overlay .card.small { max-width:380px; text-align:center; }
+  .overlay .card { width:100%; max-width:380px; text-align:center; }
   .big { font-size:52px; line-height:1.2; }
   .toast {
     position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#111; color:#fff; padding:10px 16px;
@@ -180,14 +194,19 @@
   <!-- 1. 원리 -->
   <section id="learn" class="view hidden">
     <div class="card">
-      <div class="head"><span class="pill" id="slideNo"></span><h2 id="slideTitle"></h2></div>
+      <div class="head">
+        <span class="pill" id="slideNo"></span>
+        <h2 id="slideTitle"></h2>
+        <span class="pill" id="playState"></span>
+      </div>
       <div class="eq" id="learnEq"></div>
       <div id="learnScene"></div>
       <div id="learnHtml" class="hidden"></div>
       <div class="log" id="learnLog"></div>
       <div class="controls">
         <button id="slidePrev">◀ 이전</button>
-        <button id="slideReplay">↻ 다시 보기</button>
+        <button id="slideReplay">▶ 재생</button>
+        <button id="voiceBtn"></button>
         <select id="speed" aria-label="애니메이션 속도">
           <option value="1.5">천천히</option>
           <option value="1" selected>보통</option>
@@ -204,56 +223,44 @@
     <div class="card">
       <div class="head"><span class="pill">연습</span><h2>바둑돌을 직접 움직여 풀어요</h2></div>
       <div class="probs" id="prChips"></div>
-      <div class="eq" id="prEq"></div>
-      <div class="inst" id="prInst"></div>
-      <div id="prScene"></div>
-      <div class="tools" id="prTools"></div>
-      <div class="msg" id="prMsg"></div>
-      <div id="prAnswer" class="hidden"><div id="prKeypad"></div></div>
+      <div id="prTask"></div>
     </div>
   </section>
 
   <!-- 3. 도전 -->
   <section id="challenge" class="view hidden">
-    <div class="card">
-      <div class="score-row">
-        <div><div class="score" id="chScore"></div><div class="stat" id="chStat"></div></div>
-        <div class="slots" id="chSlots"></div>
+    <div class="card intro" id="chIntro">
+      <h2>⏱ 바둑돌 모형 도전</h2>
+      <p style="margin-top:8px">제한 시간 안에 <b>바둑돌 모형으로</b> 문제를 풀어 목표 점수를 모으세요.<br>목표를 달성하면 알까기가 열려요!</p>
+      <div class="bigrule">
+        <div>제한 시간<b id="ruleTime"></b></div>
+        <div>목표 점수<b id="ruleGoal"></b></div>
+        <div>한 문제<b id="rulePoint"></b></div>
       </div>
-      <p class="stat" id="chRule" style="margin-top:8px"></p>
-      <div class="eq" id="chEq" style="margin-top:14px"></div>
-      <div class="msg" id="chMsg"></div>
-      <div class="tools" id="chTools"></div>
-      <div id="chKeypad"></div>
-      <div class="controls"><button id="chReset" class="ghost">처음부터 다시</button></div>
+      <p class="stat">연습처럼 돌을 놓고, 0쌍을 없애고, 바구니에 넣은 뒤 답을 써요.<br>답은 한 번만 쓸 수 있고, 틀리면 같은 종류의 문제가 다시 나와요.</p>
+      <p class="stat" id="chBest" style="margin-top:6px"></p>
+      <div class="controls"><button id="chStart" class="primary" style="font-size:19px;padding:14px 28px">도전 시작 ▶</button></div>
+    </div>
+    <div class="card hidden" id="chRun">
+      <div class="runbar">
+        <div class="score" id="chScore"></div>
+        <div class="clock" id="chClock"></div>
+      </div>
+      <div class="tbar" id="chTbar"><i id="chBar"></i></div>
+      <div class="slots" id="chSlots"></div>
+      <div id="chTask"></div>
+      <div class="controls"><button id="chQuit" class="ghost">그만하기</button></div>
     </div>
   </section>
 </main>
 
-<!-- 바둑돌로 확인 (도전에서 틀렸을 때) -->
-<div id="modelBox" class="overlay hidden">
+<!-- 결과 -->
+<div id="resultBox" class="overlay hidden">
   <div class="card">
-    <div class="head"><span class="pill">바둑돌로 확인</span></div>
-    <div class="eq" id="modelEq"></div>
-    <div id="modelScene"></div>
-    <div class="log" id="modelLog"></div>
-    <div class="controls">
-      <button id="modelReplay">↻ 다시 보기</button>
-      <button id="modelClose" class="primary">닫기</button>
-    </div>
-  </div>
-</div>
-
-<!-- 목표 달성 -->
-<div id="winBox" class="overlay hidden">
-  <div class="card small">
-    <div class="big">🎉</div>
-    <h2 style="margin:6px 0 8px">목표 달성!</h2>
-    <p id="winText" style="line-height:1.6"></p>
-    <div class="controls" style="flex-direction:column;align-items:stretch">
-      <button id="winGo" class="primary">알까기 하러 가기 ▶</button>
-      <button id="winStay">계속 문제 풀기</button>
-    </div>
+    <div class="big" id="resIcon"></div>
+    <h2 id="resTitle" style="margin:6px 0 8px"></h2>
+    <p id="resText" style="line-height:1.6"></p>
+    <div class="controls" id="resBtns" style="flex-direction:column;align-items:stretch"></div>
   </div>
 </div>
 
@@ -263,8 +270,9 @@
 /* =========================================================
    선생님이 바꿀 수 있는 설정
    ========================================================= */
-const GOAL = 100;        // 알까기가 열리는 점수
-const POINT = 10;        // 한 문제 맞힐 때 얻는 점수 (100점 = 10문제)
+const CH_SECONDS = 300;  // 도전 제한 시간(초) — 300초 = 5분
+const GOAL = 60;         // 목표 점수 (알까기가 열리는 점수)
+const POINT = 10;        // 한 문제 맞힐 때 얻는 점수 (60점 = 6문제)
 const UNLOCK_MIN = 60;   // 알까기가 열려 있는 시간(분). 지나면 다시 잠깁니다.
 const GAME_URL = 'alkkagi.html';
 const UNLOCK_KEY = 'intstone_unlock_until';   // alkkagi.html과 같은 이름이어야 합니다.
@@ -303,17 +311,73 @@ function toast(t) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
+function btn(html, fn, cls, id) {
+  const b = document.createElement('button');
+  b.innerHTML = html;
+  if (cls) b.className = cls;
+  if (id) b.id = id;
+  b.addEventListener('click', fn);
+  return b;
+}
+
+/* =========================================================
+   읽어 주는 목소리 (브라우저 내장 음성 합성)
+   ========================================================= */
+const Voice = {
+  ok: 'speechSynthesis' in window,
+  on: true,
+  rate: 1,
+  ko: null,
+  pick() {
+    if (!this.ok) return;
+    const vs = speechSynthesis.getVoices().filter((v) => /^ko/i.test(v.lang));
+    this.ko = vs.find((v) => /google|yuna|heami|sunhi|injoon/i.test(v.name)) || vs[0] || null;
+  },
+  stop() { if (this.ok) speechSynthesis.cancel(); },
+  // 다 읽으면 끝나는 약속(Promise)을 돌려줍니다. 소리가 꺼져 있거나 실패하면 바로 끝납니다.
+  speak(html, force) {
+    if (!this.ok || (!this.on && !force)) return Promise.resolve();
+    const text = toSpeech(html);
+    if (!text) return Promise.resolve();
+    return new Promise((res) => {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      if (this.ko) u.voice = this.ko;
+      u.rate = this.rate;
+      let done = false;
+      const fin = () => { if (!done) { done = true; clearTimeout(t); res(); } };
+      u.onend = fin;
+      u.onerror = fin;
+      const t = setTimeout(fin, 2000 + text.length * 200 / this.rate);   // 안전장치
+      speechSynthesis.speak(u);
+    });
+  }
+};
+try { Voice.on = localStorage.getItem('intstone_voice') !== '0'; } catch (e) {}
+if (Voice.ok) { Voice.pick(); speechSynthesis.onvoiceschanged = () => Voice.pick(); }
+
+// 화면 글자를 읽기 좋은 말로 바꿉니다. 예) (+3) − (−2) = +5 → 플러스 3 빼기 마이너스 2의 답은 플러스 5
+function toSpeech(html) {
+  return html
+    .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ')
+    .replace(/\(\+(\d+)\)/g, ' 플러스 $1 ').replace(/\(−(\d+)\)/g, ' 마이너스 $1 ')
+    .replace(/\s−\s/g, ' 빼기 ').replace(/\s\+\s/g, ' 더하기 ').replace(/\s=\s/g, '의 답은 ')
+    .replace(/\+(\d+)/g, '플러스 $1').replace(/−(\d+)/g, '마이너스 $1')
+    .replace(/0쌍/g, '영쌍').replace(/\s*→\s*/g, ', ').replace(/[()\[\]]/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+
 function makeLog(el) {
   return {
     clear() { el.innerHTML = ''; },
+    hint(html) { el.innerHTML = '<div class="hint">' + html + '</div>'; },
     say(html, cls) {
-      el.querySelectorAll('.ln').forEach((l) => l.classList.add('old'));
+      el.querySelectorAll('.hint').forEach((h) => h.remove());
+      el.querySelectorAll('.ln.cur').forEach((l) => l.classList.remove('cur'));
       const d = document.createElement('div');
-      d.className = 'ln ' + (cls || '');
+      d.className = 'ln cur ' + (cls || '');
       d.innerHTML = html;
       el.appendChild(d);
-      const all = el.querySelectorAll('.ln');
-      if (all.length > 4) all[0].remove();
     }
   };
 }
@@ -321,7 +385,7 @@ function makeLog(el) {
 /* =========================================================
    바둑판 장면 (돌을 놓고, 없애고, 바구니에 넣는 애니메이션)
    - 흰돌은 판 위쪽, 검은돌은 판 아래쪽에 줄을 맞춰 놓입니다.
-   - 같은 순서의 흰돌과 검은돌이 세로로 마주 보게 놓여서 0쌍이 눈에 잘 보입니다.
+   - 학생 조작: 돌을 눌러 고르기(onTap), 끌어다 놓기(onDrop)
    ========================================================= */
 class Scene {
   constructor(root, basket) {
@@ -337,24 +401,44 @@ class Scene {
     this.gen = 0;
     this.speed = 1;
     this.onTap = null;
+    this.onDrop = null;
+    this.mode = null;          // 'pair' 또는 'basket' (끌어다 놓기 판정용)
+    this.drag = null;
+    this.log = null;
+    this.speaking = Promise.resolve();
     new ResizeObserver(() => this.layout(true)).observe(this.sc);
     this.setBasket(basket);
   }
   set interactive(v) { this.sc.classList.toggle('interactive', v); }
   get interactive() { return this.sc.classList.contains('interactive'); }
 
+  // 설명 한 줄 쓰고 읽어 주기
+  say(html, cls) {
+    if (this.log) this.log.say(html, cls);
+    this.speaking = Voice.speak(html);
+  }
   // 기다리기: 중간에 장면이 초기화되면 멈춥니다.
   async w(ms) {
     const g = this.gen;
     await sleep(ms * this.speed);
     if (g !== this.gen) throw ABORT;
   }
+  // 기다리기 + 읽는 중이면 다 읽을 때까지 기다리기
+  async pause(ms) {
+    const g = this.gen;
+    await Promise.all([sleep(ms * this.speed), this.speaking]);
+    if (g !== this.gen) throw ABORT;
+  }
   reset() {
     this.gen++;
+    if (this.log) Voice.stop();
+    this.speaking = Promise.resolve();
+    this.drag = null;
     this.stones.forEach((s) => s.el.remove());
     this.stones = [];
     this.layer.querySelectorAll('.flt').forEach((e) => e.remove());
     this.interactive = false;
+    this.mode = null;
     this.layout();
   }
   setBasket(on) { this.sc.classList.toggle('nobasket', !on); this.layout(true); }
@@ -368,12 +452,80 @@ class Scene {
     const el = document.createElement('div');
     el.className = 'stone ' + c;
     const st = { c, el, where: 'board', scale: 0, op: 1, x: 0, y: 0, s: 40, fresh: true };
-    el.addEventListener('click', () => { if (this.onTap && this.interactive) this.onTap(st); });
+    el.addEventListener('pointerdown', (e) => this.down(e, st));
+    el.addEventListener('pointermove', (e) => this.move(e));
+    el.addEventListener('pointerup', (e) => this.up(e));
+    el.addEventListener('pointercancel', () => this.cancelDrag());
     this.layer.appendChild(el);
     this.stones.push(st);
     return st;
   }
+
+  /* ----- 학생 조작: 누르기 / 끌어다 놓기 ----- */
+  down(e, st) {
+    if (!this.interactive || st.dying || st.where !== 'board') return;
+    e.preventDefault();
+    this.drag = { st, id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: st.x, oy: st.y, moved: false, hover: null, inB: false };
+    try { st.el.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+  move(e) {
+    const d = this.drag;
+    if (!d || e.pointerId !== d.id) return;
+    const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+    if (!d.moved && Math.hypot(dx, dy) < 8) return;
+    d.moved = true;
+    const st = d.st;
+    st.x = d.ox + dx;
+    st.y = d.oy + dy;
+    st.el.style.transition = 'none';
+    st.el.style.zIndex = 5;
+    st.el.style.transform = 'translate(' + (st.x - st.s / 2) + 'px,' + (st.y - st.s / 2) + 'px) scale(1.08)';
+    let hv = null;
+    if (this.mode === 'pair') {
+      let best = st.s * 1.0;
+      for (const o of this.live(st.c === 'w' ? 'b' : 'w')) {
+        const dd = Math.hypot(o.x - st.x, o.y - st.y);
+        if (dd < best) { best = dd; hv = o; }
+      }
+    }
+    if (d.hover !== hv) {
+      if (d.hover) d.hover.el.classList.remove('hover');
+      if (hv) hv.el.classList.add('hover');
+      d.hover = hv;
+    }
+    if (this.mode === 'basket' && this.bk.offsetWidth) {
+      const k = this.bk;
+      d.inB = st.x > k.offsetLeft && st.x < k.offsetLeft + k.offsetWidth && st.y > k.offsetTop && st.y < k.offsetTop + k.offsetHeight;
+      k.classList.toggle('hot', d.inB);
+    }
+  }
+  up(e) {
+    const d = this.drag;
+    if (!d || e.pointerId !== d.id) return;
+    this.drag = null;
+    const st = d.st;
+    if (d.hover) d.hover.el.classList.remove('hover');
+    this.bk.classList.remove('hot');
+    st.el.style.zIndex = '';
+    if (!d.moved) { if (this.onTap) this.onTap(st); return; }
+    st.el.style.transition = '';
+    const used = this.onDrop ? this.onDrop(st, { target: d.hover, inBasket: d.inB }) : false;
+    if (!used) this.layout();   // 제자리로 돌아감
+  }
+  cancelDrag() {
+    const d = this.drag;
+    if (!d) return;
+    this.drag = null;
+    if (d.hover) d.hover.el.classList.remove('hover');
+    this.bk.classList.remove('hot');
+    d.st.el.style.zIndex = '';
+    d.st.el.style.transition = '';
+    this.layout();
+  }
+
+  /* ----- 배치 ----- */
   apply(st, instant) {
+    if (this.drag && this.drag.st === st && this.drag.moved) return;   // 끌고 있는 돌은 건드리지 않음
     const el = st.el;
     const now = instant || st.fresh;
     if (now) el.style.transition = 'none';
@@ -403,6 +555,7 @@ class Scene {
     const m = this.metrics();
     const x0 = m.bx + (m.bw - m.used * m.step) / 2 + m.step / 2;
     const put = (arr, cy, rows) => arr.forEach((st, i) => {
+      if (this.drag && this.drag.st === st && this.drag.moved) return;
       if (st.ov) { st.x = st.ov.x; st.y = st.ov.y; }
       else {
         st.x = x0 + (i % m.cols) * m.step;
@@ -453,7 +606,7 @@ class Scene {
     setTimeout(() => e.remove(), 1200);
   }
 
-  // 돌 n개 놓기 (애니메이션)
+  /* ----- 애니메이션 ----- */
   async add(c, n, stag) {
     if (stag === undefined) stag = 150;
     this.unmark();
@@ -464,7 +617,6 @@ class Scene {
     await this.w(350);
     return made;
   }
-  // 돌 1개 바로 놓기 (연습에서 학생이 누를 때)
   addNow(c) {
     this.unmark();
     const st = this.make(c);
@@ -486,7 +638,6 @@ class Scene {
     this.stones = [];
     this.layout();
   }
-  // 0쌍(흰돌+검은돌) n개 만들기: 가운데에서 짝으로 나타난 뒤 제자리로
   async addPairs(n, stag) {
     if (stag === undefined) stag = 320;
     this.unmark();
@@ -513,18 +664,17 @@ class Scene {
     await this.w(650);
     return made;
   }
-  // 흰돌 하나와 검은돌 하나가 만나서 사라짐
   async cancelPair(w, b) {
     w.dying = b.dying = true;
-    [w, b].forEach((s) => s.el.classList.remove('sel', 'target', 'fresh'));
+    [w, b].forEach((s) => s.el.classList.remove('sel', 'target', 'fresh', 'hover'));
     const mx = (w.x + b.x) / 2, my = (w.y + b.y) / 2, s = w.s;
     w.x = mx - s * 0.5; w.y = my; b.x = mx + s * 0.5; b.y = my;
     this.apply(w); this.apply(b);
-    await this.w(520);
+    await this.w(450);
     w.scale = b.scale = 0.3; w.op = b.op = 0;
     this.apply(w); this.apply(b);
     this.label('0', mx, my);
-    await this.w(400);
+    await this.w(380);
     w.el.remove(); b.el.remove();
     this.stones = this.stones.filter((x) => x !== w && x !== b);
   }
@@ -553,49 +703,49 @@ class Scene {
   toBasketN(c, n) { return this.toBasket(this.live(c).slice(-n).reverse()); }
 }
 
-/* 한 문제를 바둑돌로 자동 풀이 (원리 설명, 도전 오답 확인에서 사용) */
-async function solve(S, a, op, b, say) {
+/* 한 문제를 바둑돌로 자동 풀이 (원리 설명에서 사용) */
+async function solve(S, a, op, b) {
   S.setBasket(op === '-');
   const ca = col(a), na = Math.abs(a), cb = col(b), nb = Math.abs(b);
-  say('먼저 ' + par(a) + ': ' + ms(ca) + ' ' + cname(ca) + ' ' + na + '개를 판에 놓아요.');
+  S.say('먼저 ' + par(a) + ': ' + ms(ca) + ' ' + cname(ca) + ' ' + na + '개를 판에 놓아요.');
   await S.add(ca, na);
-  await S.w(1200);
+  await S.pause(1200);
   if (op === '+') {
-    say('더하기 ' + par(b) + ': ' + ms(cb) + ' ' + cname(cb) + ' ' + nb + '개를 판에 더 놓아요.');
+    S.say('더하기 ' + par(b) + ': ' + ms(cb) + ' ' + cname(cb) + ' ' + nb + '개를 판에 더 놓아요.');
     await S.add(cb, nb);
-    await S.w(1300);
+    await S.pause(1300);
     const k = Math.min(S.count('w'), S.count('b'));
     if (k > 0) {
-      say('흰돌과 검은돌이 만나면 0이 되어 사라져요. <b>0쌍 ' + k + '개</b>를 없애요.');
-      await S.w(1000);
+      S.say('흰돌과 검은돌이 만나면 0이 되어 사라져요. 0쌍 ' + k + '개를 없애요.');
+      await S.pause(1000);
       await S.cancelAll();
-      await S.w(500);
+      await S.pause(500);
     } else {
-      say('모두 같은 색이라 없앨 0쌍이 없어요. 그대로 모으면 돼요.');
-      await S.w(1400);
+      S.say('모두 같은 색이라 없앨 0쌍이 없어요. 그대로 모으면 돼요.');
+      await S.pause(1400);
     }
   } else {
     const have = S.count(cb);
-    say('빼기 ' + par(b) + ': 판에서 ' + ms(cb) + ' ' + cname(cb) + ' ' + nb + '개를 덜어 내 <b>바구니</b>에 넣어요.');
-    await S.w(1800);
+    S.say('빼기 ' + par(b) + ': 판에서 ' + ms(cb) + ' ' + cname(cb) + ' ' + nb + '개를 덜어 내 바구니에 넣어요.');
+    await S.pause(1800);
     if (have < nb) {
       const m = nb - have;
-      say((have === 0
+      S.say((have === 0
         ? '그런데 판에 ' + cname(cb) + '이 하나도 없어요! '
         : '그런데 ' + cname(cb) + '이 ' + have + '개뿐이라 ' + m + '개가 모자라요. ') +
-        '<b>0쌍을 ' + m + '개</b> 만들어요. 0쌍은 0이라서 판의 값은 그대로예요.');
-      await S.w(1700);
+        '0쌍을 ' + m + '개 만들어요. 0쌍은 0이라서 판의 값은 그대로예요.');
+      await S.pause(1200);
       await S.addPairs(m);
-      await S.w(1000);
+      await S.pause(1000);
     }
-    say('이제 ' + cname(cb) + ' ' + nb + '개를 바구니에 넣어요.');
-    await S.w(700);
+    S.say('이제 ' + cname(cb) + ' ' + nb + '개를 바구니에 넣어요.');
     await S.toBasketN(cb, nb);
-    await S.w(800);
+    await S.pause(800);
   }
   const r = calc(a, op, b);
   const rest = r === 0 ? '판에 남은 돌이 없어요' : '판에 ' + ms(col(r)) + ' ' + cname(col(r)) + ' ' + Math.abs(r) + '개가 남았어요';
-  say(rest + ' → <b>' + expr(a, op, b) + ' = ' + fmt(r) + '</b>', 'ans');
+  S.say(rest + ' → ' + expr(a, op, b) + ' = ' + fmt(r), 'ans');
+  await S.pause(300);
   return r;
 }
 
@@ -644,53 +794,304 @@ function Keypad(root, onSubmit) {
 }
 
 /* =========================================================
+   바둑돌 모형 풀이 과제 (연습과 도전에서 같이 씀)
+   1단계 첫 수 놓기 → 2단계 더하는 돌 놓기 / 빼는 돌 바구니에 넣기
+   → 3단계 0쌍 없애기 → 답 쓰기
+   ========================================================= */
+class ModelTask {
+  constructor(root, opts) {
+    this.o = opts || {};
+    root.innerHTML =
+      '<div class="eq"></div>' +
+      '<div class="inst"><div class="it"></div><button class="spk" title="읽어 주기" aria-label="설명 읽어 주기">🔊</button></div>' +
+      '<div class="sc"></div><div class="tools"></div><div class="msg"></div>' +
+      '<div class="ans hidden"><div class="kpd"></div></div>';
+    this.q = (s) => root.querySelector(s);
+    this.S = new Scene(this.q('.sc'), false);
+    this.kp = Keypad(this.q('.kpd'), (v) => this.submit(v));
+    this.q('.spk').addEventListener('click', () => { Voice.stop(); Voice.speak(this.q('.it').innerHTML, true); });
+    this.S.onTap = (st) => this.tap(st);
+    this.S.onDrop = (st, info) => this.drop(st, info);
+    this.phase = 'off';
+    this.sel = null;
+    this.busy = false;
+  }
+  load(p) {
+    [this.a, this.op, this.b] = p;
+    this.wrong = 0; this.sel = null; this.busy = false;
+    this.S.reset();
+    this.S.setBasket(this.op === '-');
+    this.setEq();
+    this.kp.clear();
+    this.msg('');
+    this.setPhase('place1');
+  }
+  stop() {
+    this.S.reset();
+    this.phase = 'off';
+    this.q('.tools').innerHTML = '';
+    this.q('.ans').classList.add('hidden');
+  }
+  setEq(r) {
+    this.q('.eq').innerHTML = expr(this.a, this.op, this.b) + ' = ' +
+      (r === undefined ? '<span class="q">?</span>' : '<span class="r">' + fmt(r) + '</span>');
+  }
+  msg(t, cls) { const m = this.q('.msg'); m.innerHTML = t || ''; m.className = 'msg ' + (cls || ''); }
+  clearSel() { if (this.sel) this.sel.el.classList.remove('sel'); this.sel = null; }
+
+  basketInst() {
+    const cb = col(this.b), nb = Math.abs(this.b);
+    return '<b>2단계</b> 빼는 수 <b>' + par(this.b) + '</b> → 판의 ' + ms(cb) + ' ' + cname(cb) + ' ' + nb +
+      '개를 바구니에 넣으세요. (누르거나 끌어다 놓기) <b>[바구니 ' + this.S.count(cb, 'basket') + ' / ' + nb + ']</b><br>' +
+      '<small>' + cname(cb) + '이 모자라면 [0쌍 만들기]를 누르세요.</small>';
+  }
+  pairInst() {
+    const k = Math.min(this.S.count('w'), this.S.count('b'));
+    return '<b>3단계</b> 흰돌과 검은돌을 하나씩 차례로 누르거나, 끌어다 붙여서 0쌍을 없애세요. <b>[남은 0쌍 ' + k + '개]</b>';
+  }
+  setInst(h) { this.q('.it').innerHTML = h; }
+
+  setPhase(p) {
+    this.phase = p;
+    this.added = [];
+    this.clearSel();
+    this.S.interactive = (p === 'pair' || p === 'basket');
+    this.S.mode = (p === 'pair' || p === 'basket') ? p : null;
+    this.q('.ans').classList.toggle('hidden', p !== 'answer');
+    const tools = this.q('.tools');
+    tools.innerHTML = '';
+    const placeTools = () => tools.append(
+      btn(ms('w') + ' 흰돌 놓기', () => this.place('w')),
+      btn(ms('b') + ' 검은돌 놓기', () => this.place('b')),
+      btn('↶ 되돌리기', () => this.undo()),
+      btn('다 놓았어요 ✓', () => this.checkPlace(), 'primary')
+    );
+    if (p === 'place1') { this.setInst('<b>1단계</b> 첫 번째 수 <b>' + par(this.a) + '</b> → 바둑돌로 놓아 보세요.'); placeTools(); }
+    if (p === 'place2') { this.setInst('<b>2단계</b> 더하는 수 <b>' + par(this.b) + '</b> → 판에 돌을 더 놓아 보세요.'); placeTools(); }
+    if (p === 'pair') { this.setInst(this.pairInst()); tools.append(btn('남은 0쌍 모두 없애기', () => this.cancelAll())); }
+    if (p === 'basket') { this.setInst(this.basketInst()); tools.append(btn(ms('w') + ms('b') + ' 0쌍 만들기', () => this.makePair(), '', '')); }
+    if (p === 'answer') this.setInst('<b>마지막 단계</b> 판에 남은 돌을 보고 답을 쓰세요.');
+    if (p === 'done') {
+      this.setInst('잘했어요!');
+      if (this.o.doneTools) this.o.doneTools().forEach((b) => tools.append(b));
+    }
+    if (p !== 'done') tools.append(btn('↺ 처음부터', () => this.load([this.a, this.op, this.b]), 'ghost'));
+    this.updateTargets();
+  }
+  updateTargets() {
+    this.S.stones.forEach((s) => s.el.classList.remove('target'));
+    const pb = this.q('.tools button:first-child');
+    if (pb) pb.classList.remove('btn-pulse');
+    if (this.phase === 'pair') {
+      this.S.live('w').concat(this.S.live('b')).forEach((s) => s.el.classList.add('target'));
+    } else if (this.phase === 'basket') {
+      const cb = col(this.b);
+      const remain = Math.abs(this.b) - this.S.count(cb, 'basket');
+      this.S.live(cb).forEach((s) => s.el.classList.add('target'));
+      if (pb && this.S.count(cb) < remain) pb.classList.add('btn-pulse');
+    }
+  }
+
+  place(c) {
+    if (this.busy) return;
+    if (this.S.count() >= 24) { this.msg('돌이 너무 많아요. 되돌리기를 눌러 보세요.', 'bad'); return; }
+    this.added.push(this.S.addNow(c));
+    this.msg('');
+  }
+  undo() {
+    const st = this.added.pop();
+    if (st) this.S.removeNow(st);
+    else this.msg(this.phase === 'place2' ? '이번 단계에서 놓은 돌만 되돌릴 수 있어요.' : '되돌릴 돌이 없어요.', 'bad');
+  }
+  checkPlace() {
+    const S = this.S, w = S.count('w'), bl = S.count('b');
+    if (this.phase === 'place1') {
+      const c = col(this.a), n = Math.abs(this.a);
+      if (S.count(c) === n && (c === 'w' ? bl : w) === 0) {
+        this.setPhase(this.op === '+' ? 'place2' : 'basket');
+        this.msg('좋아요! ' + par(this.a) + ' → ' + cname(c) + ' ' + n + '개', 'ok');
+      } else {
+        this.msg(par(this.a) + ' → ' + ms(c) + ' ' + cname(c) + ' ' + n + '개만 있어야 해요. 지금 판: 흰돌 ' + w + '개, 검은돌 ' + bl + '개', 'bad');
+      }
+    } else if (this.phase === 'place2') {
+      const c = col(this.b), n = Math.abs(this.b);
+      const aw = this.added.filter((s) => s.c === 'w').length, ab = this.added.length - aw;
+      if ((c === 'w' ? aw : ab) === n && (c === 'w' ? ab : aw) === 0) {
+        if (Math.min(w, bl) > 0) { this.setPhase('pair'); this.msg('좋아요! 이제 0쌍을 찾아 없애요.', 'ok'); }
+        else { this.setPhase('answer'); this.msg('같은 색끼리 모였어요. 없앨 0쌍이 없어요!', 'ok'); }
+      } else {
+        this.msg('더하는 수 ' + par(this.b) + ' → ' + ms(c) + ' ' + cname(c) + ' ' + n + '개를 더 놓아야 해요. 이번에 놓은 돌: 흰돌 ' + aw + '개, 검은돌 ' + ab + '개', 'bad');
+      }
+    }
+  }
+
+  afterPair() {
+    if (Math.min(this.S.count('w'), this.S.count('b')) === 0) {
+      this.setPhase('answer');
+      this.msg('0쌍을 모두 없앴어요!', 'ok');
+    } else {
+      this.setInst(this.pairInst());
+      this.updateTargets();
+    }
+  }
+  async doPair(a, b) {
+    this.busy = true;
+    this.msg('');
+    try { await this.S.cancelPair(a, b); this.S.layout(); } catch (e) { return; }
+    this.busy = false;
+    this.afterPair();
+  }
+  async cancelAll() {
+    if (this.busy) return;
+    this.busy = true;
+    this.clearSel();
+    try { await this.S.cancelAll(); } catch (e) { return; }
+    this.busy = false;
+    this.afterPair();
+  }
+  async makePair() {
+    if (this.busy) return;
+    const cb = col(this.b);
+    const remain = Math.abs(this.b) - this.S.count(cb, 'basket');
+    if (this.S.count(cb) >= remain) {
+      this.msg('판에 ' + cname(cb) + '이 충분해요. 0쌍은 돌이 모자랄 때만 만들어요.', 'bad');
+      return;
+    }
+    this.busy = true;
+    try { await this.S.addPairs(1, 0); } catch (e) { return; }
+    this.busy = false;
+    this.msg('0쌍을 하나 만들었어요. 0을 더했으니 판의 값은 그대로예요!', 'ok');
+    this.setInst(this.basketInst());
+    this.updateTargets();
+  }
+  // 바구니에 넣기. 넣을 수 없는 돌이면 false
+  intoBasket(st) {
+    const cb = col(this.b), nb = Math.abs(this.b);
+    if (st.c !== cb) {
+      this.msg('빼는 수는 ' + par(this.b) + ' → ' + ms(cb) + ' ' + cname(cb) + '을 바구니에 넣어야 해요.', 'bad');
+      st.el.animate([{ opacity: 1 }, { opacity: 0.3 }, { opacity: 1 }], { duration: 400 });
+      return false;
+    }
+    this.busy = true;
+    this.msg('');
+    this.S.toBasket([st], 0).then(() => {
+      this.busy = false;
+      if (this.S.count(cb, 'basket') >= nb) {
+        if (Math.min(this.S.count('w'), this.S.count('b')) > 0) { this.setPhase('pair'); this.msg('바구니에 다 넣었어요. 남은 0쌍을 없애요.', 'ok'); }
+        else { this.setPhase('answer'); this.msg('바구니에 ' + cname(cb) + ' ' + nb + '개를 다 넣었어요!', 'ok'); }
+      } else {
+        this.setInst(this.basketInst());
+        this.updateTargets();
+      }
+    }).catch(() => {});
+    return true;
+  }
+
+  tap(st) {
+    if (this.busy || st.dying || st.where !== 'board') return;
+    if (this.phase === 'pair') {
+      if (!this.sel) { this.sel = st; st.el.classList.add('sel'); return; }
+      if (this.sel === st) { this.clearSel(); return; }
+      if (this.sel.c === st.c) {
+        this.clearSel();
+        this.sel = st; st.el.classList.add('sel');
+        this.msg('같은 색끼리는 0쌍이 아니에요. 다른 색 돌을 고르세요.', 'bad');
+        return;
+      }
+      const first = this.sel;
+      this.sel = null;
+      this.doPair(first, st);
+    } else if (this.phase === 'basket') {
+      this.intoBasket(st);
+    }
+  }
+  drop(st, info) {
+    if (this.busy) return false;
+    if (this.phase === 'pair' && info.target) { this.clearSel(); this.doPair(st, info.target); return true; }
+    if (this.phase === 'pair') this.msg('다른 색 돌 위에 놓아야 0쌍이 없어져요.', 'bad');
+    if (this.phase === 'basket') {
+      if (info.inBasket) return this.intoBasket(st);
+      this.msg('돌을 바구니 안에 놓아 주세요.', 'bad');
+    }
+    return false;
+  }
+
+  submit(v) {
+    if (this.phase !== 'answer') return;
+    if (v === null) { this.msg('답을 입력하세요.', 'bad'); return; }
+    const r = calc(this.a, this.op, this.b);
+    const ok = v === r;
+    if (ok) {
+      this.setEq(r);
+      this.setPhase('done');
+      this.msg('정답이에요! ' + expr(this.a, this.op, this.b) + ' = ' + fmt(r), 'ok');
+    } else if (this.o.oneShot) {
+      this.setEq(r);
+      this.phase = 'done';
+      this.q('.ans').classList.add('hidden');
+      this.q('.tools').innerHTML = '';
+      this.msg('아쉬워요! 정답은 ' + fmt(r) + '이에요.' + (r !== 0 && v === -r ? ' 부호(+, −)를 확인해 보세요.' : ''), 'bad');
+    } else {
+      this.wrong++;
+      let t = '판에 남은 돌의 색과 개수를 다시 세어 보세요.';
+      if (r !== 0 && v === -r) t = '개수는 맞았어요! 부호(+, −)를 다시 확인해 보세요. 흰돌은 +, 검은돌은 −예요.';
+      else if (this.wrong >= 2) t = '판에 남은 돌: 흰돌 ' + this.S.count('w') + '개, 검은돌 ' + this.S.count('b') + '개. 흰돌은 +, 검은돌은 −예요.';
+      this.msg(t, 'bad');
+    }
+    if (ok || this.o.oneShot) this.o.onSolved && this.o.onSolved(ok);
+  }
+}
+
+/* =========================================================
    1. 원리 설명
    ========================================================= */
 const SLIDES = [
   {
     title: '바둑돌로 수를 나타내요',
-    async play(S, say, eq) {
-      say(ms('w') + ' <b>흰돌</b> 1개는 <b>+1</b>, ' + ms('b') + ' <b>검은돌</b> 1개는 <b>−1</b>을 나타내요.');
-      await S.w(2200);
+    async play(S, eq) {
+      S.say(ms('w') + ' 흰돌 1개는 +1, ' + ms('b') + ' 검은돌 1개는 −1을 나타내요.');
+      await S.pause(2200);
       await S.add('w', 3); eq('+3');
-      say('흰돌 3개 → <b>+3</b>');
-      await S.w(1900);
+      S.say('흰돌 3개 → +3');
+      await S.pause(1900);
       await S.removeAll(); await S.add('b', 4); eq('−4');
-      say('검은돌 4개 → <b>−4</b>');
-      await S.w(1900);
+      S.say('검은돌 4개 → −4');
+      await S.pause(1900);
       await S.removeAll(); eq('0');
-      say('판에 돌이 하나도 없으면 → <b>0</b>');
-      await S.w(1900);
-      say('그렇다면 흰돌과 검은돌이 함께 있으면 어떻게 될까요?', 'ans');
+      S.say('판에 돌이 하나도 없으면 → 0');
+      await S.pause(1900);
+      S.say('그렇다면 흰돌과 검은돌이 함께 있으면 어떻게 될까요?', 'ans');
+      await S.pause(300);
     }
   },
   {
     title: '흰돌과 검은돌이 만나면 0',
-    async play(S, say, eq) {
+    async play(S, eq) {
       eq('(+1) + (−1) = <span class="q">?</span>');
       await S.add('w', 1); await S.add('b', 1);
-      say('흰돌 1개(+1)와 검은돌 1개(−1)가 만났어요.');
-      await S.w(1900);
+      S.say('흰돌 1개(+1)와 검은돌 1개(−1)가 만났어요.');
+      await S.pause(1900);
       await S.cancelAll();
       eq('(+1) + (−1) = <span class="r">0</span>');
-      say('둘이 만나면 <b>0</b>이 되어 사라져요. 흰돌 1개와 검은돌 1개를 묶어서 <b>0쌍</b>이라고 불러요.');
-      await S.w(2800);
+      S.say('둘이 만나면 0이 되어 사라져요. 흰돌 1개와 검은돌 1개를 묶어서 0쌍이라고 불러요.');
+      await S.pause(2800);
       eq('0쌍 3개 = <span class="q">?</span>');
+      S.say('0쌍이 3개 있으면 얼마일까요?');
       await S.addPairs(3);
-      say('0쌍이 3개 있으면 얼마일까요?');
-      await S.w(2000);
+      await S.pause(1500);
       await S.cancelAll();
       eq('0쌍 3개 = <span class="r">0</span>');
-      say('0쌍은 몇 개가 있어도 모두 0이에요.');
-      await S.w(1900);
-      say('그래서 판에 <b>0쌍을 더 넣어도 값은 변하지 않아요.</b> 이 사실이 뺄셈에서 아주 중요해요!', 'ans');
+      S.say('0쌍은 몇 개가 있어도 모두 0이에요.');
+      await S.pause(1900);
+      S.say('그래서 판에 0쌍을 더 넣어도 값은 변하지 않아요. 이 사실이 뺄셈에서 아주 중요해요!', 'ans');
+      await S.pause(300);
     }
   },
   { title: '덧셈 ① 같은 부호끼리', eq: [-2, '+', -4], intro: '같은 색 돌끼리 더하면 어떻게 될까요?' },
   { title: '덧셈 ② 다른 부호끼리', eq: [3, '+', -5], intro: '흰돌과 검은돌이 섞이면 0쌍을 찾아 없애요.' },
-  { title: '뺄셈 ① 빼는 돌이 충분할 때', eq: [5, '-', 2], intro: '뺄셈은 <b>빼는 수만큼 돌을 판에서 덜어 내는 것</b>이에요. 덜어 낸 돌은 바구니에 넣어요.' },
+  { title: '뺄셈 ① 빼는 돌이 충분할 때', eq: [5, '-', 2], intro: '뺄셈은 빼는 수만큼 돌을 판에서 덜어 내는 것이에요. 덜어 낸 돌은 바구니에 넣어요.' },
   {
-    title: '뺄셈 ② 빼는 돌이 없을 때', eq: [3, '-', -2], intro: '이번에는 검은돌을 빼야 해요. 그런데 판에는 흰돌뿐이에요…',
+    title: '뺄셈 ② 빼는 돌이 없을 때', eq: [3, '-', -2], intro: '이번에는 검은돌을 빼야 해요. 그런데 판에는 흰돌뿐이에요.',
     outro: '생각해 보기: (+3) − (−2)의 답과 (+3) + (+2)의 답을 비교해 보세요.'
   },
   {
@@ -711,41 +1112,63 @@ const SLIDES = [
 
 const learnScene = new Scene($('#learnScene'), false);
 const learnLog = makeLog($('#learnLog'));
+learnScene.log = learnLog;
 let slide = 0;
+let learnRun = 0;
 
 function learnEq(h) { $('#learnEq').innerHTML = h; }
 
-async function playSlide() {
-  const S = learnScene;
+// 재생 상태 표시: 재생 중에는 다시 보기 버튼을 막고, 끝나면 풀어 줍니다.
+function setPlayState(state) {
+  const b = $('#slideReplay'), p = $('#playState');
+  b.disabled = state === 'playing';
+  b.textContent = state === 'ready' ? '▶ 재생' : state === 'playing' ? '재생 중…' : '↻ 다시 보기';
+  p.className = 'pill ' + (state === 'playing' ? 'play' : state === 'done' ? 'end' : '');
+  p.textContent = state === 'playing' ? '● 재생 중' : state === 'done' ? '✓ 재생 끝' : '▶ 재생 전';
+  p.classList.toggle('hidden', !!SLIDES[slide].html);
+}
+
+function showSlide() {
   const sl = SLIDES[slide];
-  S.reset();
+  learnRun++;
+  learnScene.reset();
   learnLog.clear();
   $('#slideNo').textContent = (slide + 1) + ' / ' + SLIDES.length;
   $('#slideTitle').textContent = sl.title;
   $('#dots').innerHTML = SLIDES.map((_, i) => '<i data-i="' + i + '" class="' + (i === slide ? 'on' : '') + '"></i>').join('');
   $('#slidePrev').disabled = slide === 0;
   $('#slideNext').textContent = slide === SLIDES.length - 1 ? '연습하러 가기 ▶' : '다음 ▶';
-  $('#slideReplay').classList.toggle('hidden', !!sl.html);
-  $('#speed').classList.toggle('hidden', !!sl.html);
-  $('#learnScene').classList.toggle('hidden', !!sl.html);
-  $('#learnLog').classList.toggle('hidden', !!sl.html);
+  ['#slideReplay', '#speed', '#voiceBtn', '#learnScene', '#learnLog'].forEach((s) => $(s).classList.toggle('hidden', !!sl.html));
   $('#learnHtml').classList.toggle('hidden', !sl.html);
-  learnEq('');
-  if (sl.html) { $('#learnHtml').innerHTML = sl.html; return; }
-  S.setBasket(!!(sl.eq && sl.eq[1] === '-'));
+  learnEq(sl.eq ? expr(...sl.eq) + ' = <span class="q">?</span>' : '');
+  if (sl.html) $('#learnHtml').innerHTML = sl.html;
+  learnScene.setBasket(!!(sl.eq && sl.eq[1] === '-'));
+  setPlayState('ready');
+  if (!sl.html) learnLog.hint('▶ 재생 버튼을 누르면 설명이 시작돼요.');
+}
+
+async function playSlide() {
+  const sl = SLIDES[slide];
+  if (sl.html) return;
+  showSlide();
+  const run = learnRun;
+  const S = learnScene;
+  learnLog.clear();
+  setPlayState('playing');
   try {
     if (sl.eq) {
       const [a, op, b] = sl.eq;
-      learnEq(expr(a, op, b) + ' = <span class="q">?</span>');
-      if (sl.intro) { learnLog.say(sl.intro); await S.w(2200); }
-      const r = await solve(S, a, op, b, learnLog.say);
+      if (sl.intro) { S.say(sl.intro); await S.pause(1800); }
+      const r = await solve(S, a, op, b);
       learnEq(expr(a, op, b) + ' = <span class="r">' + fmt(r) + '</span>');
-      if (sl.outro) { await S.w(1800); learnLog.say(sl.outro); }
+      if (sl.outro) { await S.pause(1200); S.say(sl.outro); await S.pause(300); }
     } else {
-      await sl.play(S, learnLog.say, learnEq);
+      await sl.play(S, learnEq);
     }
   } catch (e) {
     if (e !== ABORT) console.error(e);
+  } finally {
+    if (run === learnRun) setPlayState('done');
   }
 }
 
@@ -753,244 +1176,65 @@ function gotoSlide(i) {
   if (i >= SLIDES.length) { go('practice'); return; }
   slide = Math.max(0, i);
   playSlide();
+  if (SLIDES[slide].html) showSlide();
 }
+function renderVoiceBtn() {
+  $('#voiceBtn').textContent = Voice.on ? '🔊 소리 켬' : '🔇 소리 끔';
+  if (!Voice.ok) { $('#voiceBtn').disabled = true; $('#voiceBtn').textContent = '🔇 소리 없음'; }
+}
+$('#voiceBtn').addEventListener('click', () => {
+  Voice.on = !Voice.on;
+  try { localStorage.setItem('intstone_voice', Voice.on ? '1' : '0'); } catch (e) {}
+  if (!Voice.on) Voice.stop();
+  renderVoiceBtn();
+});
 $('#slidePrev').addEventListener('click', () => gotoSlide(slide - 1));
 $('#slideNext').addEventListener('click', () => gotoSlide(slide + 1));
 $('#slideReplay').addEventListener('click', playSlide);
 $('#dots').addEventListener('click', (e) => { if (e.target.dataset.i) gotoSlide(+e.target.dataset.i); });
-$('#speed').addEventListener('change', (e) => { learnScene.speed = +e.target.value; });
+$('#speed').addEventListener('change', (e) => {
+  learnScene.speed = +e.target.value;
+  Voice.rate = { '1.5': 0.85, '1': 1, '0.6': 1.25 }[e.target.value] || 1;
+});
 
 /* =========================================================
-   2. 연습: 학생이 돌을 직접 움직여 풀기
+   2. 연습
    ========================================================= */
-const prScene = new Scene($('#prScene'), false);
-const prKeypad = Keypad($('#prKeypad'), prSubmit);
-const pr = { i: 0, a: 0, op: '+', b: 0, phase: '', added: [], sel: null, busy: false, wrong: 0, random: false, done: new Set(load('pr_done', [])) };
-
-function prMsg(t, cls) { const m = $('#prMsg'); m.innerHTML = t || ''; m.className = 'msg ' + (cls || ''); }
-
+const prDone = new Set(load('pr_done', []));
+let prIndex = 0, prRandomMode = false;
+const prTask = new ModelTask($('#prTask'), {
+  onSolved() {
+    if (!prRandomMode) { prDone.add(prIndex); store('pr_done', [...prDone]); }
+    renderChips();
+  },
+  doneTools() {
+    const next = PRACTICE.findIndex((_, i) => !prDone.has(i));
+    const list = [];
+    if (next >= 0) list.push(btn('다음 문제 ▶', () => prLoad(next), 'primary'));
+    list.push(btn('🎲 새 문제', prRandom));
+    list.push(btn('도전하러 가기 ▶', () => go('challenge'), next >= 0 ? '' : 'primary'));
+    return list;
+  }
+});
 function renderChips() {
   $('#prChips').innerHTML = PRACTICE.map((p, i) =>
-    '<button data-i="' + i + '" class="' + (pr.done.has(i) ? 'ok ' : '') + (!pr.random && pr.i === i ? 'cur' : '') + '" title="' + expr(...p) + '">' + (i + 1) + '</button>'
-  ).join('') + '<button data-i="r" title="새 문제" class="' + (pr.random ? 'cur' : '') + '">🎲</button>';
+    '<button data-i="' + i + '" class="' + (prDone.has(i) ? 'ok ' : '') + (!prRandomMode && prIndex === i ? 'cur' : '') + '" title="' + expr(...p) + '">' + (i + 1) + '</button>'
+  ).join('') + '<button data-i="r" title="새 문제" class="' + (prRandomMode ? 'cur' : '') + '">🎲</button>';
 }
+function prLoad(i) { prIndex = i; prRandomMode = false; prTask.load(PRACTICE[i]); renderChips(); }
+function prRandom() { prRandomMode = true; prTask.load(genProblem(rand(0, 3), 6)); renderChips(); }
 $('#prChips').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.i === 'r') prRandom(); else prLoad(+b.dataset.i);
 });
 
-function prLoad(i, custom) {
-  pr.i = i;
-  pr.random = !!custom;
-  [pr.a, pr.op, pr.b] = custom || PRACTICE[i];
-  pr.wrong = 0; pr.sel = null; pr.busy = false;
-  prScene.reset();
-  prScene.setBasket(pr.op === '-');
-  $('#prEq').innerHTML = expr(pr.a, pr.op, pr.b) + ' = <span class="q">?</span>';
-  prKeypad.clear();
-  prMsg('');
-  renderChips();
-  setPhase('place1');
-}
-function prRandom() { prLoad(pr.i, genProblem(rand(0, 3), 6)); }
-
-function btn(html, fn, cls, id) {
-  const b = document.createElement('button');
-  b.innerHTML = html;
-  if (cls) b.className = cls;
-  if (id) b.id = id;
-  b.addEventListener('click', fn);
-  return b;
-}
-
-function basketInst() {
-  const cb = col(pr.b), nb = Math.abs(pr.b);
-  return '<b>2단계</b> 빼는 수 <b>' + par(pr.b) + '</b> → 판의 ' + ms(cb) + ' ' + cname(cb) + ' ' + nb +
-    '개를 눌러서 바구니에 넣으세요. <b>(바구니 ' + prScene.count(cb, 'basket') + ' / ' + nb + ')</b><br>' +
-    '<small>' + cname(cb) + '이 모자라면 [0쌍 만들기]를 누르세요.</small>';
-}
-function pairInst() {
-  const k = Math.min(prScene.count('w'), prScene.count('b'));
-  return '<b>3단계</b> 흰돌 하나와 검은돌 하나를 차례로 눌러서 <b>0쌍</b>을 없애세요. <b>(남은 0쌍 ' + k + '개)</b>';
-}
-
-function setPhase(p) {
-  pr.phase = p;
-  pr.added = [];
-  if (pr.sel) pr.sel.el.classList.remove('sel');
-  pr.sel = null;
-  prScene.interactive = (p === 'pair' || p === 'basket');
-  $('#prAnswer').classList.toggle('hidden', p !== 'answer');
-  const tools = $('#prTools');
-  tools.innerHTML = '';
-  let inst = '';
-  const placeTools = () => {
-    tools.append(
-      btn(ms('w') + ' 흰돌 놓기', () => prPlace('w')),
-      btn(ms('b') + ' 검은돌 놓기', () => prPlace('b')),
-      btn('↶ 되돌리기', prUndo),
-      btn('다 놓았어요 ✓', prCheckPlace, 'primary')
-    );
-  };
-  if (p === 'place1') { inst = '<b>1단계</b> 첫 번째 수 <b>' + par(pr.a) + '</b> → 바둑돌로 놓아 보세요.'; placeTools(); }
-  if (p === 'place2') { inst = '<b>2단계</b> 더하는 수 <b>' + par(pr.b) + '</b> → 판에 돌을 더 놓아 보세요.'; placeTools(); }
-  if (p === 'pair') { inst = pairInst(); tools.append(btn('남은 0쌍 모두 없애기', prCancelAll)); }
-  if (p === 'basket') { inst = basketInst(); tools.append(btn(ms('w') + ms('b') + ' 0쌍 만들기', prMakePair, '', 'pairBtn')); }
-  if (p === 'answer') inst = '<b>마지막 단계</b> 판에 남은 돌을 보고 답을 쓰세요.';
-  if (p === 'done') {
-    inst = '잘했어요! 다음 문제로 넘어가세요.';
-    const next = PRACTICE.findIndex((_, i) => !pr.done.has(i));
-    if (next >= 0) tools.append(btn('다음 문제 ▶', () => prLoad(next), 'primary'));
-    tools.append(btn('🎲 새 문제', prRandom));
-    tools.append(btn('도전하러 가기 ▶', () => go('challenge'), next >= 0 ? '' : 'primary'));
-  }
-  if (p !== 'done') tools.append(btn('↺ 처음부터', () => prLoad(pr.i, pr.random ? [pr.a, pr.op, pr.b] : null), 'ghost'));
-  $('#prInst').innerHTML = inst;
-  updateTargets();
-}
-
-function updateTargets() {
-  prScene.stones.forEach((s) => s.el.classList.remove('target'));
-  const pb = $('#pairBtn');
-  if (pb) pb.classList.remove('btn-pulse');
-  if (pr.phase === 'pair') {
-    prScene.live('w').concat(prScene.live('b')).forEach((s) => s.el.classList.add('target'));
-  } else if (pr.phase === 'basket') {
-    const cb = col(pr.b);
-    const remain = Math.abs(pr.b) - prScene.count(cb, 'basket');
-    prScene.live(cb).forEach((s) => s.el.classList.add('target'));
-    if (pb && prScene.count(cb) < remain) pb.classList.add('btn-pulse');
-  }
-}
-
-function prPlace(c) {
-  if (pr.busy) return;
-  if (prScene.count() >= 24) { prMsg('돌이 너무 많아요. 되돌리기를 눌러 보세요.', 'bad'); return; }
-  pr.added.push(prScene.addNow(c));
-  prMsg('');
-}
-function prUndo() {
-  const st = pr.added.pop();
-  if (st) prScene.removeNow(st);
-  else prMsg(pr.phase === 'place2' ? '이번 단계에서 놓은 돌만 되돌릴 수 있어요.' : '되돌릴 돌이 없어요.', 'bad');
-}
-function prCheckPlace() {
-  const w = prScene.count('w'), bl = prScene.count('b');
-  if (pr.phase === 'place1') {
-    const c = col(pr.a), n = Math.abs(pr.a);
-    if (prScene.count(c) === n && (c === 'w' ? bl : w) === 0) {
-      setPhase(pr.op === '+' ? 'place2' : 'basket');
-      prMsg('좋아요! ' + par(pr.a) + ' → ' + cname(c) + ' ' + n + '개', 'ok');
-    } else {
-      prMsg(par(pr.a) + ' → ' + ms(c) + ' ' + cname(c) + ' ' + n + '개만 있어야 해요. 지금 판: 흰돌 ' + w + '개, 검은돌 ' + bl + '개', 'bad');
-    }
-  } else if (pr.phase === 'place2') {
-    const c = col(pr.b), n = Math.abs(pr.b);
-    const aw = pr.added.filter((s) => s.c === 'w').length, ab = pr.added.length - aw;
-    if ((c === 'w' ? aw : ab) === n && (c === 'w' ? ab : aw) === 0) {
-      if (Math.min(w, bl) > 0) { setPhase('pair'); prMsg('좋아요! 이제 0쌍을 찾아 없애요.', 'ok'); }
-      else { setPhase('answer'); prMsg('같은 색끼리 모였어요. 없앨 0쌍이 없어요!', 'ok'); }
-    } else {
-      prMsg('더하는 수 ' + par(pr.b) + ' → ' + ms(c) + ' ' + cname(c) + ' ' + n + '개를 더 놓아야 해요. 이번에 놓은 돌: 흰돌 ' + aw + '개, 검은돌 ' + ab + '개', 'bad');
-    }
-  }
-}
-
-function afterPair() {
-  if (Math.min(prScene.count('w'), prScene.count('b')) === 0) {
-    setPhase('answer');
-    prMsg('0쌍을 모두 없앴어요!', 'ok');
-  } else {
-    $('#prInst').innerHTML = pairInst();
-    updateTargets();
-  }
-}
-async function prCancelAll() {
-  if (pr.busy) return;
-  pr.busy = true;
-  if (pr.sel) { pr.sel.el.classList.remove('sel'); pr.sel = null; }
-  try { await prScene.cancelAll(); } catch (e) { return; }
-  pr.busy = false;
-  afterPair();
-}
-async function prMakePair() {
-  if (pr.busy) return;
-  const cb = col(pr.b);
-  const remain = Math.abs(pr.b) - prScene.count(cb, 'basket');
-  if (prScene.count(cb) >= remain) {
-    prMsg('판에 ' + cname(cb) + '이 충분해요. 0쌍은 돌이 모자랄 때만 만들어요.', 'bad');
-    return;
-  }
-  pr.busy = true;
-  try { await prScene.addPairs(1, 0); } catch (e) { return; }
-  pr.busy = false;
-  prMsg('0쌍을 하나 만들었어요. 0을 더했으니 판의 값은 그대로예요!', 'ok');
-  $('#prInst').innerHTML = basketInst();
-  updateTargets();
-}
-
-prScene.onTap = async (st) => {
-  if (pr.busy || st.dying || st.where !== 'board') return;
-  if (pr.phase === 'pair') {
-    if (!pr.sel) { pr.sel = st; st.el.classList.add('sel'); return; }
-    if (pr.sel === st) { st.el.classList.remove('sel'); pr.sel = null; return; }
-    if (pr.sel.c === st.c) {
-      pr.sel.el.classList.remove('sel');
-      pr.sel = st; st.el.classList.add('sel');
-      prMsg('같은 색끼리는 0쌍이 아니에요. 다른 색 돌을 고르세요.', 'bad');
-      return;
-    }
-    const first = pr.sel;
-    pr.sel = null; pr.busy = true; prMsg('');
-    try { await prScene.cancelPair(first, st); prScene.layout(); } catch (e) { return; }
-    pr.busy = false;
-    afterPair();
-  } else if (pr.phase === 'basket') {
-    const cb = col(pr.b), nb = Math.abs(pr.b);
-    if (st.c !== cb) {
-      prMsg('빼는 수는 ' + par(pr.b) + ' → ' + ms(cb) + ' ' + cname(cb) + '을 바구니에 넣어야 해요.', 'bad');
-      st.el.animate([{ opacity: 1 }, { opacity: 0.3 }, { opacity: 1 }], { duration: 400 });
-      return;
-    }
-    pr.busy = true; prMsg('');
-    try { await prScene.toBasket([st], 0); } catch (e) { return; }
-    pr.busy = false;
-    if (prScene.count(cb, 'basket') >= nb) {
-      if (Math.min(prScene.count('w'), prScene.count('b')) > 0) { setPhase('pair'); prMsg('바구니에 다 넣었어요. 남은 0쌍을 없애요.', 'ok'); }
-      else { setPhase('answer'); prMsg('바구니에 ' + cname(cb) + ' ' + nb + '개를 다 넣었어요!', 'ok'); }
-    } else {
-      $('#prInst').innerHTML = basketInst();
-      updateTargets();
-    }
-  }
-};
-
-function prSubmit(v) {
-  if (pr.phase !== 'answer') return;
-  if (v === null) { prMsg('답을 입력하세요.', 'bad'); return; }
-  const r = calc(pr.a, pr.op, pr.b);
-  if (v === r) {
-    if (!pr.random) { pr.done.add(pr.i); store('pr_done', [...pr.done]); }
-    $('#prEq').innerHTML = expr(pr.a, pr.op, pr.b) + ' = <span class="r">' + fmt(r) + '</span>';
-    renderChips();
-    setPhase('done');
-    prMsg('정답이에요! ' + expr(pr.a, pr.op, pr.b) + ' = ' + fmt(r), 'ok');
-  } else {
-    pr.wrong++;
-    let t = '판에 남은 돌의 색과 개수를 다시 세어 보세요.';
-    if (r !== 0 && v === -r) t = '개수는 맞았어요! 부호(+, −)를 다시 확인해 보세요. 흰돌은 +, 검은돌은 −예요.';
-    else if (pr.wrong >= 2) t = '판에 남은 돌: 흰돌 ' + prScene.count('w') + '개, 검은돌 ' + prScene.count('b') + '개. 흰돌은 +, 검은돌은 −예요.';
-    prMsg(t, 'bad');
-  }
-}
-
 /* =========================================================
-   3. 도전: 문제를 연속으로 풀어 점수 모으기
+   3. 도전: 제한 시간 안에 바둑돌 모형으로 목표 점수 달성
    - 문제 종류 4가지를 차례로 돌아가며 냅니다.
      ① 같은 부호 덧셈 ② 다른 부호 덧셈 ③ 뺄셈(돌이 충분함) ④ 뺄셈(0쌍이 필요함)
-   - 틀리면 같은 종류의 문제가 다시 나옵니다. (어려운 종류를 피해 갈 수 없음)
-   - 처음 5문제는 1~5, 그 뒤로는 1~9 범위의 수가 나옵니다.
+   - 틀리면 같은 종류의 문제가 다시 나옵니다.
+   - 처음 3문제는 1~4, 그 뒤로는 1~6 범위의 수가 나옵니다.
    ========================================================= */
 function genProblem(type, R) {
   const s = Math.random() < 0.5 ? 1 : -1;
@@ -1002,101 +1246,103 @@ function genProblem(type, R) {
   return [s * x, '-', s * rand(x + 1, R)];
 }
 
-const chKeypad = Keypad($('#chKeypad'), chSubmit);
-const ch = Object.assign({ score: 0, correct: 0, tries: 0, streak: 0, type: 0, reached: false, cur: null, answered: false }, load('ch', {}));
-let chTimer = null;
-$('#chRule').textContent = '한 문제에 ' + POINT + '점, 목표는 ' + GOAL + '점이에요. 틀리면 같은 종류의 문제가 다시 나와요.';
+const ch = { running: false, score: 0, correct: 0, tries: 0, type: 0, end: 0, tick: null, next: null, cur: null, best: load('ch_best', null) };
+const chTask = new ModelTask($('#chTask'), { oneShot: true, onSolved: chSolved });
+$('#ruleTime').textContent = (CH_SECONDS % 60 ? Math.floor(CH_SECONDS / 60) + '분 ' + (CH_SECONDS % 60) + '초' : CH_SECONDS / 60 + '분');
+$('#ruleGoal').textContent = GOAL + '점';
+$('#rulePoint').textContent = POINT + '점';
 
-function chSave() { store('ch', ch); }
-function chMsg(t, cls) { const m = $('#chMsg'); m.innerHTML = t || ''; m.className = 'msg ' + (cls || ''); }
+function chRenderBest() {
+  $('#chBest').textContent = ch.best ? '이번 시간 내 최고 기록: ' + ch.best + '점' : '';
+}
 function chRender() {
   $('#chScore').textContent = ch.score + '점 / 목표 ' + GOAL + '점';
-  $('#chStat').textContent = '맞힌 문제 ' + ch.correct + ' · 푼 문제 ' + ch.tries + ' · 연속 정답 ' + ch.streak;
   const n = Math.ceil(GOAL / POINT);
   const on = Math.min(n, Math.floor(ch.score / POINT));
   $('#chSlots').innerHTML = Array.from({ length: n }, (_, i) => '<i class="slot ' + (i < on ? 'w ms' : '') + '"></i>').join('');
 }
-function chShowEq(ans) {
-  const [a, op, b] = ch.cur;
-  $('#chEq').innerHTML = expr(a, op, b) + ' = ' + (ans === undefined ? '<span class="q">?</span>' : '<span class="r">' + fmt(ans) + '</span>');
+function chLeft() { return Math.max(0, Math.ceil((ch.end - Date.now()) / 1000)); }
+function chTick() {
+  const left = chLeft();
+  $('#chClock').textContent = '⏱ ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  const low = left <= 60;
+  $('#chClock').classList.toggle('low', low);
+  $('#chTbar').classList.toggle('low', low);
+  $('#chBar').style.width = (100 * left / CH_SECONDS) + '%';
+  if (left <= 0 && ch.running) chFinish(false);
 }
-function chNext() {
-  clearTimeout(chTimer);
-  const R = ch.correct < 5 ? 5 : 9;
+function chNextProblem() {
+  const R = ch.correct < 3 ? 4 : 6;
   let p, guard = 0;
   do { p = genProblem(ch.type, R); } while (ch.cur && p.join() === ch.cur.join() && ++guard < 20);
   ch.cur = p;
-  ch.answered = false;
-  chShowEq();
-  chMsg('');
-  $('#chTools').innerHTML = '';
-  chKeypad.clear();
-  chRender();
-  chSave();
+  chTask.load(p);
 }
-function chSubmit(v) {
-  if (!ch.cur || ch.answered) return;
-  if (v === null) { chMsg('답을 입력하세요.', 'bad'); return; }
-  const [a, op, b] = ch.cur;
-  const r = calc(a, op, b);
+function chStart() {
+  Object.assign(ch, { running: true, score: 0, correct: 0, tries: 0, type: 0, cur: null, end: Date.now() + CH_SECONDS * 1000 });
+  $('#chIntro').classList.add('hidden');
+  $('#chRun').classList.remove('hidden');
+  chRender();
+  chNextProblem();
+  clearInterval(ch.tick);
+  ch.tick = setInterval(chTick, 250);
+  chTick();
+  window.scrollTo(0, 0);
+}
+function chSolved(ok) {
+  if (!ch.running) return;
   ch.tries++;
-  ch.answered = true;
-  chShowEq(r);
-  if (v === r) {
-    ch.score += POINT; ch.correct++; ch.streak++;
+  if (ok) {
+    ch.score += POINT; ch.correct++;
     ch.type = (ch.type + 1) % 4;
-    chMsg('정답! +' + POINT + '점' + (ch.streak >= 3 ? ' · ' + ch.streak + '연속 정답!' : ''), 'ok');
-    chRender(); chSave();
-    if (ch.score >= GOAL && !ch.reached) {
-      ch.reached = true; chSave();
-      unlock();
-      setTimeout(showWin, 700);
-    } else {
-      chTimer = setTimeout(chNext, 1100);
-    }
+    chRender();
+    if (ch.score >= GOAL) { clearInterval(ch.tick); ch.next = setTimeout(() => chFinish(true), 700); return; }
+  }
+  ch.next = setTimeout(() => { if (ch.running) chNextProblem(); }, ok ? 900 : 2200);
+}
+function chStop() {
+  ch.running = false;
+  clearInterval(ch.tick);
+  clearTimeout(ch.next);
+  chTask.stop();
+  if (!ch.best || ch.score > ch.best) { ch.best = ch.score; store('ch_best', ch.best); }
+  chRenderBest();
+}
+function chFinish(win) {
+  const used = CH_SECONDS - chLeft();
+  chStop();
+  if (win) {
+    unlock();
+    showResult('🎉', '도전 성공!',
+      Math.floor(used / 60) + '분 ' + (used % 60) + '초 만에 ' + ch.score + '점을 모았어요.<br>알까기가 열렸어요!<br><small>(' + UNLOCK_MIN + '분 동안 열려 있어요)</small>',
+      [btn('알까기 하러 가기 ▶', () => { location.href = GAME_URL; }, 'primary'), btn('닫기', () => chBackToIntro())]);
   } else {
-    ch.streak = 0;
-    chMsg('아쉬워요! 정답은 <b>' + fmt(r) + '</b>이에요.' + (r !== 0 && v === -r ? ' 부호를 다시 확인해 보세요.' : ''), 'bad');
-    const tools = $('#chTools');
-    tools.innerHTML = '';
-    tools.append(btn(ms('w') + ms('b') + ' 바둑돌로 확인하기', () => openModel(a, op, b)), btn('다음 문제 ▶', chNext, 'primary'));
-    chRender(); chSave();
+    showResult('⏰', '시간 종료!',
+      '모은 점수: <b>' + ch.score + '점</b> (목표 ' + GOAL + '점)<br>' + (GOAL - ch.score) / POINT + '문제만 더 맞히면 돼요. 다시 도전해 보세요!',
+      [btn('다시 도전 ▶', () => { hideResult(); chStart(); }, 'primary'), btn('연습하러 가기', () => { hideResult(); chBackToIntro(); go('practice'); })]);
   }
 }
-function showWin() {
-  $('#winText').innerHTML = GOAL + '점을 넘었어요. 알까기가 열렸어요!<br><small>(' + UNLOCK_MIN + '분 동안 열려 있어요)</small>';
-  $('#winBox').classList.remove('hidden');
+function chBackToIntro() {
+  hideResult();
+  $('#chRun').classList.add('hidden');
+  $('#chIntro').classList.remove('hidden');
 }
-$('#winGo').addEventListener('click', () => { location.href = GAME_URL; });
-$('#winStay').addEventListener('click', () => { $('#winBox').classList.add('hidden'); chNext(); });
-$('#chReset').addEventListener('click', () => {
-  if (!confirm('점수를 0점으로 되돌리고 처음부터 다시 할까요?')) return;
-  Object.assign(ch, { score: 0, correct: 0, tries: 0, streak: 0, type: 0, reached: false, cur: null });
-  chNext();
+function showResult(icon, title, text, buttons) {
+  $('#resIcon').textContent = icon;
+  $('#resTitle').textContent = title;
+  $('#resText').innerHTML = text;
+  const box = $('#resBtns');
+  box.innerHTML = '';
+  buttons.forEach((b) => box.append(b));
+  $('#resultBox').classList.remove('hidden');
+}
+function hideResult() { $('#resultBox').classList.add('hidden'); }
+$('#chStart').addEventListener('click', chStart);
+$('#chQuit').addEventListener('click', () => {
+  if (!confirm('도전을 그만할까요? 지금까지 모은 점수는 사라져요.')) return;
+  chStop();
+  chBackToIntro();
 });
-
-/* 바둑돌로 확인하기 */
-const modelScene = new Scene($('#modelScene'), false);
-const modelLog = makeLog($('#modelLog'));
-modelScene.speed = 0.85;
-let modelProb = null;
-async function runModel() {
-  const [a, op, b] = modelProb;
-  modelScene.reset(); modelLog.clear();
-  $('#modelEq').innerHTML = expr(a, op, b) + ' = <span class="q">?</span>';
-  await new Promise((r) => requestAnimationFrame(r));
-  try {
-    const r = await solve(modelScene, a, op, b, modelLog.say);
-    $('#modelEq').innerHTML = expr(a, op, b) + ' = <span class="r">' + fmt(r) + '</span>';
-  } catch (e) { if (e !== ABORT) console.error(e); }
-}
-function openModel(a, op, b) {
-  modelProb = [a, op, b];
-  $('#modelBox').classList.remove('hidden');
-  runModel();
-}
-$('#modelReplay').addEventListener('click', runModel);
-$('#modelClose').addEventListener('click', () => { modelScene.reset(); $('#modelBox').classList.add('hidden'); });
 
 /* =========================================================
    알까기 잠금
@@ -1120,43 +1366,46 @@ function renderNav() {
   $('#lockIco').textContent = open ? '🔓' : '🔒';
   $('#navGame').classList.toggle('open', open);
 }
-function go(v) {
+function go(v, first) {
   if (v === 'game') {
     if (isUnlocked()) location.href = GAME_URL;
-    else toast('도전에서 ' + GOAL + '점을 넘기면 열려요!');
+    else toast('도전에서 제한 시간 안에 ' + GOAL + '점을 모으면 열려요!');
     return;
   }
   if (!VIEWS.includes(v)) v = 'learn';
-  if (view === 'learn' && v !== 'learn') learnScene.reset();
+  if (view === 'challenge' && v !== 'challenge' && ch.running) {
+    if (!confirm('도전 중이에요. 다른 화면으로 가면 도전이 끝나요. 갈까요?')) return;
+    chStop();
+    chBackToIntro();
+  }
+  if (view === 'learn' && v !== 'learn') { learnRun++; learnScene.reset(); }
   view = v;
   VIEWS.forEach((x) => $('#' + x).classList.toggle('hidden', x !== v));
   history.replaceState(null, '', '#' + v);
   renderNav();
   window.scrollTo(0, 0);
-  if (v === 'learn') playSlide();
-  if (v === 'challenge') {
-    if (!ch.cur) chNext();
-    else { chShowEq(ch.answered ? calc(...ch.cur) : undefined); chRender(); if (ch.answered && !$('#chTools').children.length) chNext(); }
-  }
+  // 처음 열 때는 자동 재생하지 않음 (브라우저가 버튼을 누르기 전에는 소리를 막기 때문)
+  if (v === 'learn') { if (first || SLIDES[slide].html) showSlide(); else playSlide(); }
 }
 $('#nav').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) go(b.dataset.go); });
 
 document.addEventListener('keydown', (e) => {
-  if (!$('#modelBox').classList.contains('hidden') || !$('#winBox').classList.contains('hidden')) return;
+  if (!$('#resultBox').classList.contains('hidden')) return;
   if (e.target.tagName === 'SELECT') return;
   if (view === 'learn') {
-    // 프레젠터(발표용 리모컨)의 PageDown/PageUp도 됩니다.
+    // 발표용 리모컨(PageDown/PageUp)도 됩니다.
     if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); gotoSlide(slide + 1); }
     if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); if (slide > 0) gotoSlide(slide - 1); }
-  } else if (view === 'practice' && pr.phase === 'answer') prKeypad.key(e);
-  else if (view === 'challenge') chKeypad.key(e);
+  } else if (view === 'practice' && prTask.phase === 'answer') prTask.kp.key(e);
+  else if (view === 'challenge' && chTask.phase === 'answer') chTask.kp.key(e);
 });
 
 /* 시작 */
-const firstUndone = PRACTICE.findIndex((_, i) => !pr.done.has(i));
+renderVoiceBtn();
+chRenderBest();
+const firstUndone = PRACTICE.findIndex((_, i) => !prDone.has(i));
 prLoad(firstUndone >= 0 ? firstUndone : 0);
-chRender();
-go(location.hash.slice(1));
+go(location.hash.slice(1), true);
 setInterval(renderNav, 30000);
 </script>
 </body>
